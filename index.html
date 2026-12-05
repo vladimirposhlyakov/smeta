@@ -4,220 +4,127 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Моя Смета</title>
-    <!-- Подключаем Telegram Web App скрипт -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
             --tg-theme-bg-color: #f4f4f5;
             --tg-theme-text-color: #000000;
             --tg-theme-hint-color: #707579;
-            --tg-theme-button-color: #d35400;
-            --tg-theme-button-text-color: #ffffff;
             --main-orange: #d35400;
             --border-color: #e0e0e0;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: var(--tg-theme-bg-color);
-            color: var(--tg-theme-text-color);
-            padding-bottom: 70px;
+            margin: 0; padding: 0; background-color: var(--tg-theme-bg-color); color: var(--tg-theme-text-color); padding-bottom: 70px;
         }
         .header {
-            background-color: var(--main-orange);
-            color: white;
-            padding: 15px;
-            text-align: center;
-            font-size: 18px;
-            font-weight: bold;
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            background-color: var(--main-orange); color: white; padding: 15px; text-align: center; font-size: 18px; font-weight: bold; position: sticky; top: 0; z-index: 100;
         }
-        .container {
-            padding: 15px;
-        }
+        .header-content { display: flex; align-items: center; justify-content: center; position: relative; }
+        .back-btn { background: none; border: none; color: white; font-size: 24px; position: absolute; left: 15px; cursor: pointer; }
+        .container { padding: 15px; }
         .btn {
-            background-color: var(--main-orange);
-            color: white;
-            border: none;
-            padding: 15px;
-            width: 100%;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 10px;
+            background-color: var(--main-orange); color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;
         }
-        .btn-dark {
-            background-color: #333;
-        }
-        .card {
-            background: white;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-group label {
-            display: block;
-            font-size: 12px;
-            color: var(--tg-theme-hint-color);
-            margin-bottom: 5px;
-        }
-        .form-group input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            font-size: 16px;
-            box-sizing: border-box;
-        }
-        .item-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 0;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .item-row:last-child {
-            border-bottom: none;
-        }
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            font-weight: bold;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 2px dashed var(--border-color);
-        }
-        .hidden {
-            display: none;
-        }
-        .back-btn {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 24px;
-            position: absolute;
-            left: 15px;
-            cursor: pointer;
-        }
-        .header-content {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
+        .btn-dark { background-color: #333; }
+        .card { background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; color: var(--tg-theme-hint-color); margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border-color); }
+        .item-row:last-child { border-bottom: none; }
+        .total-row { display: flex; justify-content: space-between; font-weight: bold; margin-top: 15px; padding-top: 15px; border-top: 2px dashed var(--border-color); }
+        .hidden { display: none; }
+        
+        /* Стили для чертежа */
+        .drawing-container { width: 100%; height: 250px; background: #fafafa; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .tab-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
+        .tab-btn { flex: 1; padding: 10px; border: 1px solid var(--border-color); background: white; border-radius: 8px; font-weight: bold; color: #333; }
+        .tab-btn.active { background: var(--main-orange); color: white; border-color: var(--main-orange); }
     </style>
 </head>
 <body>
 
     <div id="app">
-        <!-- Главный экран: Список проектов -->
+        <!-- Главный экран -->
         <div id="screen-projects">
-            <div class="header">
-                <div class="header-content">Мои проекты</div>
-            </div>
+            <div class="header"><div class="header-content">Мои проекты</div></div>
             <div class="container">
                 <div id="projects-list"></div>
                 <button class="btn" onclick="showAddProject()">+ Добавить проект</button>
             </div>
         </div>
 
-        <!-- Экран: Добавление проекта -->
+        <!-- Добавление проекта -->
         <div id="screen-add-project" class="hidden">
-            <div class="header">
-                <div class="header-content">
-                    <button class="back-btn" onclick="showProjects()">←</button>
-                    Новый проект
-                </div>
-            </div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showProjects()">←</button>Новый проект</div></div>
             <div class="container">
                 <div class="card">
-                    <div class="form-group">
-                        <label>Название (например, Потолки Рома)</label>
-                        <input type="text" id="proj-name">
-                    </div>
-                    <div class="form-group">
-                        <label>Адрес</label>
-                        <input type="text" id="proj-address">
-                    </div>
-                    <div class="form-group">
-                        <label>Заказчик (ФИО)</label>
-                        <input type="text" id="proj-client">
-                    </div>
+                    <div class="form-group"><label>Название (например, Потолки Рома)</label><input type="text" id="proj-name"></div>
+                    <div class="form-group"><label>Адрес</label><input type="text" id="proj-address"></div>
+                    <div class="form-group"><label>Заказчик (ФИО)</label><input type="text" id="proj-client"></div>
                     <button class="btn" onclick="saveProject()">Сохранить</button>
                 </div>
             </div>
         </div>
 
-        <!-- Экран: Помещение (Простая форма) -->
+        <!-- Экран: Помещение -->
         <div id="screen-room" class="hidden">
-            <div class="header">
-                <div class="header-content">
-                    <button class="back-btn" onclick="showProjects()">←</button>
-                    Помещение
-                </div>
-            </div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showProjects()">←</button>Помещение</div></div>
             <div class="container">
-                <div class="card">
-                    <h3>Размеры</h3>
+                <div class="tab-buttons">
+                    <button class="tab-btn active" id="tab-simple" onclick="switchForm('simple')">Простая форма</button>
+                    <button class="tab-btn" id="tab-complex" onclick="switchForm('complex')">Сложная форма</button>
+                </div>
+
+                <!-- Простая форма -->
+                <div id="form-simple" class="card">
+                    <h3>Размеры (м)</h3>
                     <div style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex: 1;">
-                            <label>Длина (м)</label>
-                            <input type="number" id="room-length" oninput="calcRoom()" placeholder="0">
-                        </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>Ширина (м)</label>
-                            <input type="number" id="room-width" oninput="calcRoom()" placeholder="0">
-                        </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>Высота (м)</label>
-                            <input type="number" id="room-height" oninput="calcRoom()" placeholder="0">
-                        </div>
+                        <div class="form-group" style="flex: 1;"><label>Длина</label><input type="number" id="s-l" oninput="calcSimple()"></div>
+                        <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="calcSimple()"></div>
+                        <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="calcSimple()"></div>
                     </div>
-                    <div class="item-row">
-                        <span>Площадь пола/потолка:</span>
-                        <span id="calc-s">0.00</span> м²
+                    <div class="item-row"><span>Площадь:</span><span id="s-area">0.00</span> м²</div>
+                    <div class="item-row"><span>Периметр:</span><span id="s-perim">0.00</span> м</div>
+                    <button class="btn btn-dark" onclick="saveRoom('simple')">Сохранить</button>
+                </div>
+
+                <!-- Сложная форма -->
+                <div id="form-complex" class="card hidden">
+                    <div class="form-group">
+                        <label>Количество углов (точек) в помещении</label>
+                        <input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()">
                     </div>
-                    <div class="item-row">
-                        <span>Периметр:</span>
-                        <span id="calc-p">0.00</span> м
+                    <div class="form-group">
+                        <label>Высота потолка (м)</label>
+                        <input type="number" id="c-h" value="2.7" oninput="drawComplex()">
                     </div>
-                    <button class="btn btn-dark" onclick="saveRoom()">Сохранить помещение</button>
+                    
+                    <div id="complex-sides" style="margin-bottom: 15px;"></div>
+
+                    <div class="drawing-container" id="drawing-box">
+                        <!-- Здесь будет SVG чертеж -->
+                        <div style="color: #999; font-size: 14px;">Введите размеры сторон</div>
+                    </div>
+
+                    <div class="item-row"><span>Площадь пола:</span><span id="c-area">0.00</span> м²</div>
+                    <div class="item-row"><span>Периметр:</span><span id="c-perim">0.00</span> м</div>
+                    <button class="btn btn-dark" onclick="saveRoom('complex')">Сохранить</button>
                 </div>
             </div>
         </div>
 
-        <!-- Экран: Смета (Работы) -->
+        <!-- Смета -->
         <div id="screen-estimate" class="hidden">
-            <div class="header">
-                <div class="header-content">
-                    <button class="back-btn" onclick="showProjects()">←</button>
-                    Смета
-                </div>
-            </div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showProjects()">←</button>Смета</div></div>
             <div class="container">
                 <div class="card">
                     <h3>Добавить работу</h3>
-                    <div class="form-group">
-                        <label>Название работы</label>
-                        <input type="text" id="work-name" placeholder="Например, Полотно ПВХ">
-                    </div>
+                    <div class="form-group"><label>Название работы</label><input type="text" id="work-name" placeholder="Полотно ПВХ"></div>
                     <div style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex: 1;">
-                            <label>Цена (₽)</label>
-                            <input type="number" id="work-price" placeholder="0">
-                        </div>
-                        <div class="form-group" style="flex: 1;">
-                            <label>Кол-во</label>
-                            <input type="number" id="work-qty" placeholder="0">
-                        </div>
+                        <div class="form-group" style="flex: 1;"><label>Цена (₽)</label><input type="number" id="work-price"></div>
+                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="work-qty" placeholder="Подставится само"></div>
                     </div>
                     <button class="btn" onclick="addWork()">Добавить в смету</button>
                 </div>
@@ -225,23 +132,19 @@
                 <div class="card">
                     <h3>Список работ</h3>
                     <div id="works-list"></div>
-                    <div class="total-row">
-                        <span>ИТОГО:</span>
-                        <span id="total-sum">0.00 ₽</span>
-                    </div>
+                    <div class="total-row"><span>ИТОГО:</span><span id="total-sum">0.00 ₽</span></div>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        // Инициализация Telegram Web App
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Разворачиваем на весь экран
+        tg.expand();
 
-        // Состояние приложения
-        let projects = JSON.parse(localStorage.getItem('smeta_projects')) || [];
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_v2')) || [];
         let currentProjectIndex = null;
+        let currentFormType = 'simple';
 
         // --- Навигация ---
         function showScreen(screenId) {
@@ -267,19 +170,17 @@
             renderWorks();
         }
 
-        // --- Работа с проектами ---
+        // --- Проекты ---
         function saveProject() {
             const name = document.getElementById('proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
-            
-            const project = {
+            projects.push({
                 name: name,
                 address: document.getElementById('proj-address').value,
                 client: document.getElementById('proj-client').value,
                 works: [],
                 room: null
-            };
-            projects.push(project);
+            });
             saveToLocal();
             showProjects();
         }
@@ -289,13 +190,17 @@
             list.innerHTML = '';
             projects.forEach((proj, index) => {
                 const total = proj.works.reduce((sum, w) => sum + (w.price * w.qty), 0);
+                let roomInfo = "";
+                if (proj.room) {
+                    roomInfo = `<div style="font-size: 12px; color: #666; margin-top: 5px;">Помещение: ${proj.room.type === 'simple' ? 'Простое' : 'Сложное'}, S=${proj.room.area.toFixed(2)} м²</div>`;
+                }
                 list.innerHTML += `
                     <div class="card" onclick="openProject(${index})">
-                        <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;">${proj.name}</div>
-                        <div style="font-size: 13px; color: #666;">${proj.address}</div>
-                        <div style="font-size: 13px; color: #666; margin-bottom: 10px;">${proj.client}</div>
-                        <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #eee; padding-top: 10px;">
-                            <span style="color: #666; font-size: 14px;">Итого:</span>
+                        <div style="font-weight: bold; font-size: 16px;">${proj.name}</div>
+                        <div style="font-size: 13px; color: #666;">${proj.address} • ${proj.client}</div>
+                        ${roomInfo}
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
+                            <span style="color: #666; font-size: 14px;">Сумма сметы:</span>
                             <span style="color: var(--main-orange);">${total.toFixed(2)} ₽</span>
                         </div>
                     </div>
@@ -303,31 +208,150 @@
             });
         }
 
-        // --- Работа с помещениями ---
-        function calcRoom() {
-            const l = parseFloat(document.getElementById('room-length').value) || 0;
-            const w = parseFloat(document.getElementById('room-width').value) || 0;
-            const h = parseFloat(document.getElementById('room-height').value) || 0;
+        // --- Помещение (Логика) ---
+        function switchForm(type) {
+            currentFormType = type;
+            document.getElementById('tab-simple').classList.toggle('active', type === 'simple');
+            document.getElementById('tab-complex').classList.toggle('active', type === 'complex');
+            document.getElementById('form-simple').classList.toggle('hidden', type !== 'simple');
+            document.getElementById('form-complex').classList.toggle('hidden', type !== 'complex');
             
-            const s = l * w;
-            const p = (l + w) * 2;
-            
-            document.getElementById('calc-s').innerText = s.toFixed(2);
-            document.getElementById('calc-p').innerText = p.toFixed(2);
+            if (type === 'complex') generateComplexInputs();
         }
 
-        function saveRoom() {
-            const l = parseFloat(document.getElementById('room-length').value) || 0;
-            const w = parseFloat(document.getElementById('room-width').value) || 0;
-            const h = parseFloat(document.getElementById('room-height').value) || 0;
-            
-            projects[currentProjectIndex].room = { l, w, h, s: l*w, p: (l+w)*2 };
+        function calcSimple() {
+            const l = parseFloat(document.getElementById('s-l').value) || 0;
+            const w = parseFloat(document.getElementById('s-w').value) || 0;
+            document.getElementById('s-area').innerText = (l * w).toFixed(2);
+            document.getElementById('s-perim').innerText = ((l + w) * 2).toFixed(2);
+        }
+
+        function saveRoom(type) {
+            if (type === 'simple') {
+                const l = parseFloat(document.getElementById('s-l').value) || 0;
+                const w = parseFloat(document.getElementById('s-w').value) || 0;
+                const h = parseFloat(document.getElementById('s-h').value) || 2.7;
+                projects[currentProjectIndex].room = { type: 'simple', area: l*w, perimeter: (l+w)*2, height: h };
+            } else {
+                const area = parseFloat(document.getElementById('c-area').innerText);
+                const perim = parseFloat(document.getElementById('c-perim').innerText);
+                const h = parseFloat(document.getElementById('c-h').value) || 2.7;
+                if (area === 0) return tg.showAlert("Заполните размеры сторон!");
+                projects[currentProjectIndex].room = { type: 'complex', area: area, perimeter: perim, height: h };
+            }
             saveToLocal();
             tg.showAlert("Помещение сохранено!");
             showScreen('screen-estimate');
         }
 
-        // --- Работа со сметой (работами) ---
+        // --- Сложная форма (Генерация и Чертеж) ---
+        function generateComplexInputs() {
+            const count = parseInt(document.getElementById('c-points').value) || 3;
+            const container = document.getElementById('complex-sides');
+            container.innerHTML = '';
+            
+            const alphabet = "ABCDEFGHIJKL";
+            for (let i = 0; i < count; i++) {
+                let next = (i + 1) % count;
+                container.innerHTML += `
+                    <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                        <label style="width: 80px; margin: 0;">${alphabet[i]}-${alphabet[next]}</label>
+                        <input type="number" step="0.1" class="side-input" placeholder="м" oninput="drawComplex()">
+                    </div>
+                `;
+            }
+            drawComplex();
+        }
+
+        // Упрощенный алгоритм отрисовки (строит контур по 90-градусным поворотам)
+        function drawComplex() {
+            const count = parseInt(document.getElementById('c-points').value) || 3;
+            const inputs = document.querySelectorAll('.side-input');
+            const sides = Array.from(inputs).map(inp => parseFloat(inp.value) || 0);
+            
+            // Если ничего не введено, очищаем экран
+            if (sides.every(s => s === 0)) {
+                document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры сторон</div>';
+                document.getElementById('c-area').innerText = "0.00";
+                document.getElementById('c-perim').innerText = "0.00";
+                return;
+            }
+
+            // Строим координаты (упрощенно: 0,0 -> X,0 -> X,Y и т.д. по часовой стрелке)
+            let pts = [{x: 0, y: 0}];
+            let currentDir = 0; // 0: вправо, 1: вниз, 2: влево, 3: вверх
+            let cx = 0, cy = 0;
+
+            for (let i = 0; i < count; i++) {
+                let len = sides[i] || 0; // в метрах
+                if (currentDir === 0) cx += len;
+                else if (currentDir === 1) cy += len;
+                else if (currentDir === 2) cx -= len;
+                else if (currentDir === 3) cy -= len;
+                pts.push({x: cx, y: cy});
+                currentDir = (currentDir + 1) % 4; // поворот на 90 градусов
+            }
+
+            // Вычисляем габариты для масштабирования
+            const xs = pts.map(p => p.x);
+            const ys = pts.map(p => p.y);
+            const minX = Math.min(...xs), maxX = Math.max(...xs);
+            const minY = Math.min(...ys), maxY = Math.max(...ys);
+            const w = maxX - minX, h = maxY - minY;
+
+            if (w === 0 || h === 0) return;
+
+            // Масштаб под экран (250px)
+            const svgW = 280, svgH = 220, pad = 30;
+            const scale = Math.min((svgW - pad*2) / w, (svgH - pad*2) / h);
+
+            // Функция перевода координат в SVG
+            const tx = x => pad + (x - minX) * scale;
+            const ty = y => pad + (y - minY) * scale;
+
+            let svg = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}" style="background:#fff;">`;
+            
+            // Рисуем полигон
+            let pathD = pts.map((p, i) => `${i===0?'M':'L'} ${tx(p.x)} ${ty(p.y)}`).join(' ') + ' Z';
+            svg += `<path d="${pathD}" fill="#f0f0f0" stroke="#333" stroke-width="2"/>`;
+
+            // Рисуем буквы и размеры
+            const alphabet = "ABCDEFGHIJKL";
+            for (let i = 0; i < count; i++) {
+                const p1 = pts[i];
+                const p2 = pts[i+1];
+                
+                // Буква на углу
+                svg += `<circle cx="${tx(p1.x)}" cy="${ty(p1.y)}" r="3" fill="#d35400"/>`;
+                svg += `<text x="${tx(p1.x)}" y="${ty(p1.y)-8}" font-size="12" font-weight="bold" fill="#d35400" text-anchor="middle">${alphabet[i]}</text>`;
+
+                // Размер вдоль стены (посередине)
+                if (sides[i] > 0) {
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = (p1.y + p2.y) / 2;
+                    const isHorizontal = Math.abs(p1.y - p2.y) < 0.1;
+                    svg += `<text x="${tx(midX)}" y="${ty(midY) - (isHorizontal ? 5 : 0)}" font-size="11" fill="#333" text-anchor="middle" transform="${!isHorizontal ? `rotate(-90 ${tx(midX)} ${ty(midY)})` : ''}">${sides[i].toFixed(2)}</text>`;
+                }
+            }
+            svg += `</svg>`;
+            document.getElementById('drawing-box').innerHTML = svg;
+
+            // Считаем площадь и периметр (Площадь по формуле Гаусса)
+            let area = 0;
+            let perim = 0;
+            for (let i = 0; i < count; i++) {
+                const p1 = pts[i];
+                const p2 = pts[i+1] || pts[0];
+                area += (p1.x * p2.y) - (p2.x * p1.y);
+                perim += sides[i] || 0;
+            }
+            area = Math.abs(area / 2);
+
+            document.getElementById('c-area').innerText = area.toFixed(2);
+            document.getElementById('c-perim').innerText = perim.toFixed(2);
+        }
+
+        // --- Смета ---
         function addWork() {
             const name = document.getElementById('work-name').value;
             const price = parseFloat(document.getElementById('work-price').value) || 0;
@@ -341,7 +365,6 @@
             document.getElementById('work-name').value = '';
             document.getElementById('work-price').value = '';
             document.getElementById('work-qty').value = '';
-            
             renderWorks();
         }
 
@@ -368,10 +391,7 @@
                 `;
             });
 
-            if (proj.works.length === 0) {
-                list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пока нет добавленных работ</div>';
-            }
-
+            if (proj.works.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пока нет работ</div>';
             document.getElementById('total-sum').innerText = total.toFixed(2) + ' ₽';
         }
 
@@ -381,14 +401,11 @@
             renderWorks();
         }
 
-        // --- Утилиты ---
         function saveToLocal() {
-            localStorage.setItem('smeta_projects', JSON.stringify(projects));
+            localStorage.setItem('smeta_projects_v2', JSON.stringify(projects));
         }
 
-        // При запуске показываем главный экран
         showProjects();
-
     </script>
 </body>
 </html>
