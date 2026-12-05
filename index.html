@@ -42,7 +42,12 @@
         .tab-btn { flex: 1; padding: 10px; border: 1px solid var(--border-color); background: white; border-radius: 8px; font-weight: bold; color: #333; }
         .tab-btn.active { background: var(--main-orange); color: white; border-color: var(--main-orange); }
         
-        .room-info-box { background: #fff3e0; border: 1px solid #ffe0b2; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; }
+        /* Исправленный цвет плашки: светлый фон + темный текст */
+        .room-info-box { background: #fff3e0; border: 1px solid #ffe0b2; color: #333; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; line-height: 1.5; }
+        
+        .dir-btn { background: #eee; border: none; padding: 8px; border-radius: 5px; font-size: 16px; cursor: pointer; color: #666; display: flex; align-items: center; justify-content: center; width: 40px;}
+        .dir-btn.active { background: var(--main-orange); color: white; }
+        .side-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     </style>
 </head>
 <body>
@@ -73,6 +78,12 @@
         <!-- Экран: Помещение -->
         <div id="screen-room" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
+            
+            <div style="background: white; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold; color: #333;">
+                <span>Площадь: <span id="c-area" style="color: var(--main-orange);">0.00</span> м²</span>
+                <span>Периметр: <span id="c-perim" style="color: var(--main-orange);">0.00</span> м</span>
+            </div>
+
             <div class="container">
                 <div class="tab-buttons">
                     <button class="tab-btn active" id="tab-simple" onclick="switchForm('simple')">Простая</button>
@@ -87,8 +98,6 @@
                         <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="calcSimple()"></div>
                         <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="calcSimple()" value="2.7"></div>
                     </div>
-                    <div class="item-row"><span>Площадь:</span><span id="s-area">0.00</span> м²</div>
-                    <div class="item-row"><span>Периметр:</span><span id="s-perim">0.00</span> м</div>
                     <button class="btn btn-green" onclick="saveRoom('simple')">Сохранить размеры</button>
                 </div>
 
@@ -109,8 +118,6 @@
                         <div style="color: #999; font-size: 14px;">Введите размеры сторон</div>
                     </div>
 
-                    <div class="item-row"><span>Площадь пола:</span><span id="c-area">0.00</span> м²</div>
-                    <div class="item-row"><span>Периметр:</span><span id="c-perim">0.00</span> м</div>
                     <button class="btn btn-green" onclick="saveRoom('complex')">Сохранить размеры</button>
                 </div>
             </div>
@@ -120,8 +127,6 @@
         <div id="screen-estimate" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showProjects()">←</button>Смета</div></div>
             <div class="container">
-                
-                <!-- Блок с информацией о помещении -->
                 <div id="room-status-box"></div>
 
                 <div class="card">
@@ -147,7 +152,7 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        let projects = JSON.parse(localStorage.getItem('smeta_projects_v3')) || [];
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_v5')) || [];
         let currentProjectIndex = null;
 
         function showScreen(screenId) {
@@ -186,12 +191,21 @@
                 generateComplexInputs();
                 if (proj.room.sides) {
                     const inputs = document.querySelectorAll('.side-input');
-                    inputs.forEach((inp, i) => { if(proj.room.sides[i]) inp.value = proj.room.sides[i]; });
+                    const rows = document.querySelectorAll('.side-row');
+                    inputs.forEach((inp, i) => { if(proj.room.sides[i]) inp.value = Math.abs(proj.room.sides[i]); });
+                    if (proj.room.dirs) {
+                        rows.forEach((row, i) => { 
+                            const btns = row.querySelectorAll('.dir-btn');
+                            if (proj.room.dirs[i] === 1) { // Если "влево"
+                                btns[0].classList.remove('active');
+                                btns[1].classList.add('active');
+                            }
+                        });
+                    }
                     drawComplex();
                 }
             } else if (proj.room) {
                 switchForm('simple');
-                // Тут можно было бы подставить старые значения, но для простоты пока оставим так
             }
             showScreen('screen-room');
         }
@@ -200,11 +214,7 @@
             const name = document.getElementById('proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
             projects.push({
-                name: name,
-                address: document.getElementById('proj-address').value,
-                client: document.getElementById('proj-client').value,
-                works: [],
-                room: null
+                name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, works: [], room: null
             });
             saveToLocal();
             showProjects();
@@ -215,12 +225,9 @@
             list.innerHTML = '';
             projects.forEach((proj, index) => {
                 const total = proj.works.reduce((sum, w) => sum + (w.price * w.qty), 0);
-                let roomInfo = "";
-                if (proj.room) {
-                    roomInfo = `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Размеры введены (S=${proj.room.area.toFixed(2)} м²)</div>`;
-                } else {
-                    roomInfo = `<div style="font-size: 12px; color: #e74c3c; margin-top: 5px;">Размеры не введены!</div>`;
-                }
+                let roomInfo = proj.room 
+                    ? `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Размеры введены (S=${proj.room.area.toFixed(2)} м²)</div>`
+                    : `<div style="font-size: 12px; color: #e74c3c; margin-top: 5px;">Размеры не введены!</div>`;
                 list.innerHTML += `
                     <div class="card" onclick="openProject(${index})">
                         <div style="font-weight: bold; font-size: 16px;">${proj.name}</div>
@@ -238,20 +245,19 @@
         function renderEstimate() {
             const proj = projects[currentProjectIndex];
             const box = document.getElementById('room-status-box');
-            
             if (proj.room) {
                 box.innerHTML = `
                     <div class="room-info-box">
                         <b>Помещение:</b> ${proj.room.type === 'simple' ? 'Прямоугольное' : 'Сложной формы'}<br>
                         Площадь: <b>${proj.room.area.toFixed(2)} м²</b><br>
                         Периметр: <b>${proj.room.perimeter.toFixed(2)} м</b>
-                        <button class="btn btn-dark" style="padding: 8px; font-size: 14px; margin-top: 10px;" onclick="openRoomScreen()">Изменить размеры</button>
+                        <button class="btn btn-dark" style="padding: 10px; font-size: 14px; margin-top: 15px;" onclick="openRoomScreen()">Изменить размеры</button>
                     </div>
                 `;
             } else {
                 box.innerHTML = `
                     <div class="card" style="text-align: center;">
-                        <p style="color: #e74c3c; font-weight: bold;">Сначала нужно указать размеры помещения!</p>
+                        <p style="color: #e74c3c; font-weight: bold;">Сначала нужно указать размеры!</p>
                         <button class="btn" onclick="openRoomScreen()">Ввести размеры</button>
                     </div>
                 `;
@@ -266,13 +272,14 @@
             document.getElementById('form-simple').classList.toggle('hidden', type !== 'simple');
             document.getElementById('form-complex').classList.toggle('hidden', type !== 'complex');
             if (type === 'complex') generateComplexInputs();
+            else if (type === 'simple') calcSimple();
         }
 
         function calcSimple() {
             const l = parseFloat(document.getElementById('s-l').value) || 0;
             const w = parseFloat(document.getElementById('s-w').value) || 0;
-            document.getElementById('s-area').innerText = (l * w).toFixed(2);
-            document.getElementById('s-perim').innerText = ((l + w) * 2).toFixed(2);
+            document.getElementById('c-area').innerText = (l * w).toFixed(2);
+            document.getElementById('c-perim').innerText = ((l + w) * 2).toFixed(2);
         }
 
         function saveRoom(type) {
@@ -287,10 +294,21 @@
                 const h = parseFloat(document.getElementById('c-h').value) || 2.7;
                 const points = parseInt(document.getElementById('c-points').value) || 6;
                 const inputs = document.querySelectorAll('.side-input');
-                const sides = Array.from(inputs).map(inp => parseFloat(inp.value) || 0);
+                const rows = document.querySelectorAll('.side-row');
+                
+                const sides = [];
+                const dirs = [];
+                
+                rows.forEach(row => {
+                    const val = parseFloat(row.querySelector('.side-input').value) || 0;
+                    const btns = row.querySelectorAll('.dir-btn');
+                    const isLeft = btns[1].classList.contains('active');
+                    sides.push(isLeft ? -val : val);
+                    dirs.push(isLeft ? 1 : 0);
+                });
 
                 if (area === 0) return tg.showAlert("Заполните размеры сторон!");
-                projects[currentProjectIndex].room = { type: 'complex', area: area, perimeter: perim, height: h, points: points, sides: sides };
+                projects[currentProjectIndex].room = { type: 'complex', area: area, perimeter: perim, height: h, points: points, sides: sides, dirs: dirs };
             }
             saveToLocal();
             tg.showAlert("Размеры сохранены!");
@@ -302,22 +320,43 @@
             const container = document.getElementById('complex-sides');
             container.innerHTML = '';
             const alphabet = "ABCDEFGHIJKL";
+            
             for (let i = 0; i < count; i++) {
                 let next = (i + 1) % count;
+                let isPositive = i < Math.ceil(count / 2); 
+                
                 container.innerHTML += `
-                    <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
-                        <label style="width: 80px; margin: 0;">${alphabet[i]}-${alphabet[next]}</label>
-                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()">
+                    <div class="side-row">
+                        <label style="width: 50px; font-size: 14px; color: #666;">${alphabet[i]}-${alphabet[next]}</label>
+                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" style="flex: 1;">
+                        <div style="display:flex; flex-direction:column; gap:2px;">
+                            <button class="dir-btn ${isPositive ? 'active' : ''}" title="Вправо/Вниз">➡️</button>
+                            <button class="dir-btn ${!isPositive ? 'active' : ''}" title="Влево/Вверх">⬅️</button>
+                        </div>
                     </div>
                 `;
             }
+            
+            document.querySelectorAll('.side-row').forEach(row => {
+                const btns = row.querySelectorAll('.dir-btn');
+                btns[0].onclick = function() { btns[0].classList.add('active'); btns[1].classList.remove('active'); drawComplex(); };
+                btns[1].onclick = function() { btns[1].classList.add('active'); btns[0].classList.remove('active'); drawComplex(); };
+            });
+
             drawComplex();
         }
 
         function drawComplex() {
             const count = parseInt(document.getElementById('c-points').value) || 3;
-            const inputs = document.querySelectorAll('.side-input');
-            const sides = Array.from(inputs).map(inp => parseFloat(inp.value) || 0);
+            const rows = document.querySelectorAll('.side-row');
+            
+            let sides = [];
+            rows.forEach(row => {
+                const val = parseFloat(row.querySelector('.side-input').value) || 0;
+                const btns = row.querySelectorAll('.dir-btn');
+                const isLeft = btns[1].classList.contains('active');
+                sides.push(isLeft ? -val : val);
+            });
             
             if (sides.every(s => s === 0)) {
                 document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры сторон</div>';
@@ -337,7 +376,7 @@
                 else if (currentDir === 2) cx -= len;
                 else if (currentDir === 3) cy -= len;
                 pts.push({x: cx, y: cy});
-                currentDir = (currentDir + 1) % 4;
+                currentDir = (currentDir + 1) % 4; 
             }
 
             const xs = pts.map(p => p.x);
@@ -366,11 +405,11 @@
                 svg += `<circle cx="${tx(p1.x)}" cy="${ty(p1.y)}" r="3" fill="#d35400"/>`;
                 svg += `<text x="${tx(p1.x)}" y="${ty(p1.y)-8}" font-size="12" font-weight="bold" fill="#d35400" text-anchor="middle">${alphabet[i]}</text>`;
 
-                if (sides[i] > 0) {
+                if (Math.abs(sides[i]) > 0) {
                     const midX = (p1.x + p2.x) / 2;
                     const midY = (p1.y + p2.y) / 2;
                     const isHorizontal = Math.abs(p1.y - p2.y) < 0.1;
-                    svg += `<text x="${tx(midX)}" y="${ty(midY) - (isHorizontal ? 5 : 0)}" font-size="11" fill="#333" text-anchor="middle" transform="${!isHorizontal ? `rotate(-90 ${tx(midX)} ${ty(midY)})` : ''}">${sides[i].toFixed(2)}</text>`;
+                    svg += `<text x="${tx(midX)}" y="${ty(midY) - (isHorizontal ? 5 : 0)}" font-size="11" fill="#333" text-anchor="middle" transform="${!isHorizontal ? `rotate(-90 ${tx(midX)} ${ty(midY)})` : ''}">${Math.abs(sides[i]).toFixed(2)}</text>`;
                 }
             }
             svg += `</svg>`;
@@ -382,7 +421,7 @@
                 const p1 = pts[i];
                 const p2 = pts[i+1] || pts[0];
                 area += (p1.x * p2.y) - (p2.x * p1.y);
-                perim += sides[i] || 0;
+                perim += Math.abs(sides[i]) || 0; // Берем модуль, чтобы периметр всегда был положительным
             }
             area = Math.abs(area / 2);
 
@@ -398,7 +437,6 @@
 
             if (!name) return tg.showAlert("Введите название работы!");
 
-            // Фишка: если пользователь не ввел кол-во, но у нас есть площадь, подставим ее
             if (qty === 0 && projects[currentProjectIndex].room) {
                 const ans = confirm("Вы не ввели количество. Подставить площадь помещения (" + projects[currentProjectIndex].room.area.toFixed(2) + " м²)?");
                 if (ans) qty = projects[currentProjectIndex].room.area;
@@ -447,7 +485,7 @@
         }
 
         function saveToLocal() {
-            localStorage.setItem('smeta_projects_v3', JSON.stringify(projects));
+            localStorage.setItem('smeta_projects_v5', JSON.stringify(projects));
         }
 
         showProjects();
