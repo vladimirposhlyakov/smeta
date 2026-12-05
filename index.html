@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Моя Смета</title>
+    <!-- Подключаем Telegram Web App скрипт -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --tg-theme-bg-color: #f4f4f5;
+            --tg-theme-text-color: #000000;
+            --tg-theme-hint-color: #707579;
+            --tg-theme-button-color: #d35400;
+            --tg-theme-button-text-color: #ffffff;
+            --main-orange: #d35400;
+            --border-color: #e0e0e0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--tg-theme-bg-color);
+            color: var(--tg-theme-text-color);
+            padding-bottom: 70px;
+        }
+        .header {
+            background-color: var(--main-orange);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .container {
+            padding: 15px;
+        }
+        .btn {
+            background-color: var(--main-orange);
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-dark {
+            background-color: #333;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--tg-theme-hint-color);
+            margin-bottom: 5px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .item-row:last-child {
+            border-bottom: none;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed var(--border-color);
+        }
+        .hidden {
+            display: none;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            position: absolute;
+            left: 15px;
+            cursor: pointer;
+        }
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- Главный экран: Список проектов -->
+        <div id="screen-projects">
+            <div class="header">
+                <div class="header-content">Мои проекты</div>
+            </div>
+            <div class="container">
+                <div id="projects-list"></div>
+                <button class="btn" onclick="showAddProject()">+ Добавить проект</button>
+            </div>
+        </div>
+
+        <!-- Экран: Добавление проекта -->
+        <div id="screen-add-project" class="hidden">
+            <div class="header">
+                <div class="header-content">
+                    <button class="back-btn" onclick="showProjects()">←</button>
+                    Новый проект
+                </div>
+            </div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group">
+                        <label>Название (например, Потолки Рома)</label>
+                        <input type="text" id="proj-name">
+                    </div>
+                    <div class="form-group">
+                        <label>Адрес</label>
+                        <input type="text" id="proj-address">
+                    </div>
+                    <div class="form-group">
+                        <label>Заказчик (ФИО)</label>
+                        <input type="text" id="proj-client">
+                    </div>
+                    <button class="btn" onclick="saveProject()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран: Помещение (Простая форма) -->
+        <div id="screen-room" class="hidden">
+            <div class="header">
+                <div class="header-content">
+                    <button class="back-btn" onclick="showProjects()">←</button>
+                    Помещение
+                </div>
+            </div>
+            <div class="container">
+                <div class="card">
+                    <h3>Размеры</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Длина (м)</label>
+                            <input type="number" id="room-length" oninput="calcRoom()" placeholder="0">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Ширина (м)</label>
+                            <input type="number" id="room-width" oninput="calcRoom()" placeholder="0">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Высота (м)</label>
+                            <input type="number" id="room-height" oninput="calcRoom()" placeholder="0">
+                        </div>
+                    </div>
+                    <div class="item-row">
+                        <span>Площадь пола/потолка:</span>
+                        <span id="calc-s">0.00</span> м²
+                    </div>
+                    <div class="item-row">
+                        <span>Периметр:</span>
+                        <span id="calc-p">0.00</span> м
+                    </div>
+                    <button class="btn btn-dark" onclick="saveRoom()">Сохранить помещение</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран: Смета (Работы) -->
+        <div id="screen-estimate" class="hidden">
+            <div class="header">
+                <div class="header-content">
+                    <button class="back-btn" onclick="showProjects()">←</button>
+                    Смета
+                </div>
+            </div>
+            <div class="container">
+                <div class="card">
+                    <h3>Добавить работу</h3>
+                    <div class="form-group">
+                        <label>Название работы</label>
+                        <input type="text" id="work-name" placeholder="Например, Полотно ПВХ">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Цена (₽)</label>
+                            <input type="number" id="work-price" placeholder="0">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Кол-во</label>
+                            <input type="number" id="work-qty" placeholder="0">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="addWork()">Добавить в смету</button>
+                </div>
+
+                <div class="card">
+                    <h3>Список работ</h3>
+                    <div id="works-list"></div>
+                    <div class="total-row">
+                        <span>ИТОГО:</span>
+                        <span id="total-sum">0.00 ₽</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+
+        // Состояние приложения
+        let projects = JSON.parse(localStorage.getItem('smeta_projects')) || [];
+        let currentProjectIndex = null;
+
+        // --- Навигация ---
+        function showScreen(screenId) {
+            document.querySelectorAll('#app > div').forEach(el => el.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showProjects() {
+            showScreen('screen-projects');
+            renderProjects();
+        }
+
+        function showAddProject() {
+            document.getElementById('proj-name').value = '';
+            document.getElementById('proj-address').value = '';
+            document.getElementById('proj-client').value = '';
+            showScreen('screen-add-project');
+        }
+
+        function openProject(index) {
+            currentProjectIndex = index;
+            showScreen('screen-estimate');
+            renderWorks();
+        }
+
+        // --- Работа с проектами ---
+        function saveProject() {
+            const name = document.getElementById('proj-name').value;
+            if (!name) return tg.showAlert("Введите название!");
+            
+            const project = {
+                name: name,
+                address: document.getElementById('proj-address').value,
+                client: document.getElementById('proj-client').value,
+                works: [],
+                room: null
+            };
+            projects.push(project);
+            saveToLocal();
+            showProjects();
+        }
+
+        function renderProjects() {
+            const list = document.getElementById('projects-list');
+            list.innerHTML = '';
+            projects.forEach((proj, index) => {
+                const total = proj.works.reduce((sum, w) => sum + (w.price * w.qty), 0);
+                list.innerHTML += `
+                    <div class="card" onclick="openProject(${index})">
+                        <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;">${proj.name}</div>
+                        <div style="font-size: 13px; color: #666;">${proj.address}</div>
+                        <div style="font-size: 13px; color: #666; margin-bottom: 10px;">${proj.client}</div>
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #eee; padding-top: 10px;">
+                            <span style="color: #666; font-size: 14px;">Итого:</span>
+                            <span style="color: var(--main-orange);">${total.toFixed(2)} ₽</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- Работа с помещениями ---
+        function calcRoom() {
+            const l = parseFloat(document.getElementById('room-length').value) || 0;
+            const w = parseFloat(document.getElementById('room-width').value) || 0;
+            const h = parseFloat(document.getElementById('room-height').value) || 0;
+            
+            const s = l * w;
+            const p = (l + w) * 2;
+            
+            document.getElementById('calc-s').innerText = s.toFixed(2);
+            document.getElementById('calc-p').innerText = p.toFixed(2);
+        }
+
+        function saveRoom() {
+            const l = parseFloat(document.getElementById('room-length').value) || 0;
+            const w = parseFloat(document.getElementById('room-width').value) || 0;
+            const h = parseFloat(document.getElementById('room-height').value) || 0;
+            
+            projects[currentProjectIndex].room = { l, w, h, s: l*w, p: (l+w)*2 };
+            saveToLocal();
+            tg.showAlert("Помещение сохранено!");
+            showScreen('screen-estimate');
+        }
+
+        // --- Работа со сметой (работами) ---
+        function addWork() {
+            const name = document.getElementById('work-name').value;
+            const price = parseFloat(document.getElementById('work-price').value) || 0;
+            const qty = parseFloat(document.getElementById('work-qty').value) || 0;
+
+            if (!name) return tg.showAlert("Введите название работы!");
+
+            projects[currentProjectIndex].works.push({ name, price, qty });
+            saveToLocal();
+            
+            document.getElementById('work-name').value = '';
+            document.getElementById('work-price').value = '';
+            document.getElementById('work-qty').value = '';
+            
+            renderWorks();
+        }
+
+        function renderWorks() {
+            const proj = projects[currentProjectIndex];
+            const list = document.getElementById('works-list');
+            list.innerHTML = '';
+            let total = 0;
+
+            proj.works.forEach((w, i) => {
+                const sum = w.price * w.qty;
+                total += sum;
+                list.innerHTML += `
+                    <div class="item-row">
+                        <div>
+                            <div style="font-weight: bold;">${w.name}</div>
+                            <div style="font-size: 12px; color: #666;">${w.qty} x ${w.price} ₽</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-weight: bold;">${sum.toFixed(2)} ₽</span>
+                            <button onclick="deleteWork(${i})" style="background: none; border: none; color: #999; font-size: 18px;">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (proj.works.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пока нет добавленных работ</div>';
+            }
+
+            document.getElementById('total-sum').innerText = total.toFixed(2) + ' ₽';
+        }
+
+        function deleteWork(index) {
+            projects[currentProjectIndex].works.splice(index, 1);
+            saveToLocal();
+            renderWorks();
+        }
+
+        // --- Утилиты ---
+        function saveToLocal() {
+            localStorage.setItem('smeta_projects', JSON.stringify(projects));
+        }
+
+        // При запуске показываем главный экран
+        showProjects();
+
+    </script>
+</body>
+</html>
