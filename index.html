@@ -6,16 +6,9 @@
     <title>Моя Смета</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root {
-            --main-orange: #d35400;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0; padding: 0; background-color: #f4f4f5; color: #000000; padding-bottom: 70px;
-        }
-        .header {
-            background-color: var(--main-orange); color: #ffffff; padding: 15px; text-align: center; font-size: 18px; font-weight: bold; position: sticky; top: 0; z-index: 100;
-        }
+        :root { --main-orange: #d35400; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f5; color: #000000; padding-bottom: 70px; }
+        .header { background-color: var(--main-orange); color: #ffffff; padding: 15px; text-align: center; font-size: 18px; font-weight: bold; position: sticky; top: 0; z-index: 100; }
         .header-content { display: flex; align-items: center; justify-content: center; position: relative; }
         .back-btn { background: none; border: none; color: #ffffff; font-size: 24px; position: absolute; left: 15px; cursor: pointer; }
         .container { padding: 15px; }
@@ -24,6 +17,8 @@
         .btn-dark { background-color: #333333; }
         .btn-green { background-color: #27ae60; }
         .btn-blue { background-color: #3498db; }
+        .btn-purple { background-color: #8e44ad; }
+        .btn-red { background-color: #e74c3c; }
         
         .card { background: #ffffff !important; color: #000000 !important; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .card h3 { color: #000000 !important; margin-top: 0; }
@@ -32,7 +27,8 @@
         .form-group label { display: block; font-size: 12px; color: #666666 !important; margin-bottom: 5px; }
         .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px; box-sizing: border-box; background: #fafafa !important; color: #000000 !important; }
         
-        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0e0e0; color: #000000 !important; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 10px; border-bottom: 1px solid #e0e0e0; color: #000000 !important; cursor: pointer; border-radius: 5px;}
+        .item-row:hover { background: #f0f0f0; }
         .item-row:last-child { border-bottom: none; }
         .total-row { display: flex; justify-content: space-between; font-weight: bold; margin-top: 15px; padding-top: 15px; border-top: 2px dashed #e0e0e0; color: #000000 !important; }
         .hidden { display: none; }
@@ -53,7 +49,7 @@
         .catalog-item:last-child { border-bottom: none; }
         .catalog-title { font-weight: bold; font-size: 15px; color: #000000 !important; }
         .catalog-desc { font-size: 12px; color: #666666 !important; margin-top: 3px; }
-        .catalog-img { width: 40px; height: 40px; border-radius: 5px; object-fit: cover; background: #eee; }
+        .catalog-img { width: 45px; height: 45px; border-radius: 5px; object-fit: cover; background: #eee; }
         
         .main-tabs { display: flex; background: #ffffff !important; border-bottom: 1px solid #e0e0e0; }
         .main-tab { flex: 1; text-align: center; padding: 12px; font-weight: bold; color: #666666 !important; cursor: pointer; border-bottom: 2px solid transparent; font-size: 14px;}
@@ -89,8 +85,9 @@
             </div>
         </div>
 
+        <!-- Формы -->
         <div id="screen-add-project" class="hidden">
-            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Новый проект</div></div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Проект</div></div>
             <div class="container">
                 <div class="card">
                     <div class="form-group"><label>Название</label><input type="text" id="proj-name" placeholder="Например, Потолки Рома"></div>
@@ -102,55 +99,53 @@
         </div>
 
         <div id="screen-add-catalog" class="hidden">
-            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Новая работа</div></div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Работа</div></div>
             <div class="container">
                 <div class="card">
-                    <div class="form-group"><label>Название работы</label><input type="text" id="cat-name" placeholder="Например, Полотно ПВХ"></div>
+                    <div class="form-group"><label>Название работы</label><input type="text" id="cat-name"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
                         <select id="cat-unit">
-                            <option value="м²">м² (квадратные метры)</option>
-                            <option value="м.п.">м.п. (погонные метры)</option>
-                            <option value="шт.">шт. (штуки)</option>
+                            <option value="м²">м²</option>
+                            <option value="м.п.">м.п.</option>
+                            <option value="шт.">шт.</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="cat-price" placeholder="0"></div>
+                    <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="cat-price"></div>
                     <div class="form-group">
-                        <label>Как подставлять количество?</label>
+                        <label>Автоподстановка количества</label>
                         <select id="cat-qty-source">
-                            <option value="area">Брать площадь помещения (м²)</option>
-                            <option value="perimeter">Брать периметр помещения (м)</option>
-                            <option value="manual">Вводить вручную каждый раз</option>
+                            <option value="area">Брать площадь (м²)</option>
+                            <option value="perimeter">Брать периметр (м)</option>
+                            <option value="manual">Вводить вручную</option>
                         </select>
                     </div>
-                    <button class="btn btn-dark" onclick="saveCatalogItem()">Сохранить в справочник</button>
+                    <button class="btn btn-dark" onclick="saveCatalogItem()">Сохранить</button>
                 </div>
             </div>
         </div>
 
         <div id="screen-add-material" class="hidden">
-            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Новый материал</div></div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Материал</div></div>
             <div class="container">
                 <div class="card">
-                    <div class="form-group"><label>Название материала</label><input type="text" id="mat-name" placeholder="Например, Светильник GX53"></div>
-                    <div class="form-group">
-                        <label>Ссылка на картинку (необязательно)</label>
-                        <input type="text" id="mat-img" placeholder="https://...">
-                    </div>
+                    <div class="form-group"><label>Название материала</label><input type="text" id="mat-name"></div>
+                    <div class="form-group"><label>Ссылка на картинку (URL)</label><input type="text" id="mat-img"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
                         <select id="mat-unit">
-                            <option value="шт.">шт. (штуки)</option>
-                            <option value="м">м (метры)</option>
-                            <option value="м²">м² (квадратные метры)</option>
+                            <option value="шт.">шт.</option>
+                            <option value="м">м</option>
+                            <option value="м²">м²</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="mat-price" placeholder="0"></div>
-                    <button class="btn btn-dark" onclick="saveMaterialItem()">Сохранить материал</button>
+                    <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="mat-price"></div>
+                    <button class="btn btn-dark" onclick="saveMaterialItem()">Сохранить</button>
                 </div>
             </div>
         </div>
 
+        <!-- Помещение -->
         <div id="screen-room" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
             <div style="background: #ffffff !important; color: #000000 !important; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold;">
@@ -169,58 +164,124 @@
                         <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="calcSimple()"></div>
                         <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="calcSimple()" value="2.7"></div>
                     </div>
-                    <button class="btn btn-green" onclick="saveRoom('simple')">Сохранить размеры</button>
+                    <button class="btn btn-green" onclick="saveRoom('simple')">Сохранить</button>
                 </div>
                 <div id="form-complex" class="card hidden">
                     <div class="form-group"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
-                    <div class="form-group"><label>Высота потолка (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
+                    <div class="form-group"><label>Высота (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
                     <div id="complex-sides" style="margin-bottom: 15px;"></div>
-                    <div class="drawing-container" id="drawing-box"><div style="color: #999; font-size: 14px;">Введите размеры сторон</div></div>
-                    <button class="btn btn-green" onclick="saveRoom('complex')">Сохранить размеры</button>
+                    <div class="drawing-container" id="drawing-box"><div style="color: #999; font-size: 14px;">Введите размеры</div></div>
+                    <button class="btn btn-green" onclick="saveRoom('complex')">Сохранить</button>
                 </div>
             </div>
         </div>
 
+        <!-- Смета -->
         <div id="screen-estimate" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета</div></div>
             <div class="container">
                 <div id="room-status-box"></div>
 
-                <!-- Выбор работы -->
+                <!-- Пикеры -->
                 <div id="catalog-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
                     <h3>Выберите работу</h3>
                     <div id="catalog-picker-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
                     <button class="btn btn-dark" onclick="closePicker('catalog')">Отмена</button>
                 </div>
-
-                <!-- Выбор материала -->
                 <div id="material-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
                     <h3>Выберите материал</h3>
                     <div id="material-picker-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
                     <button class="btn btn-dark" onclick="closePicker('material')">Отмена</button>
                 </div>
 
+                <!-- Блок добавления -->
                 <div class="card" id="add-work-card">
                     <h3>Добавить в смету</h3>
                     <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                         <button class="btn btn-blue" style="margin-top:0;" onclick="openPicker('catalog')">Работа</button>
-                        <button class="btn btn-blue" style="margin-top:0; background-color: #8e44ad;" onclick="openPicker('material')">Материал</button>
+                        <button class="btn btn-purple" style="margin-top:0;" onclick="openPicker('material')">Материал</button>
                     </div>
-                    
-                    <div style="text-align: center; color: #999; margin-bottom: 10px; font-size: 12px;">— ИЛИ ВВЕДИТЕ ВРУЧНУЮ —</div>
-                    
-                    <div class="form-group"><label>Название</label><input type="text" id="work-name" placeholder="Название..."></div>
+                    <div style="text-align: center; color: #999; margin-bottom: 10px; font-size: 12px;">— ВРУЧНУЮ —</div>
+                    <div class="form-group"><label>Название</label><input type="text" id="work-name"></div>
                     <div style="display: flex; gap: 10px;">
                         <div class="form-group" style="flex: 1;"><label>Цена (₽)</label><input type="number" id="work-price"></div>
-                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="work-qty" placeholder="Ввести вручную"></div>
+                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="work-qty"></div>
                     </div>
-                    <button class="btn" onclick="addWorkManual()">Добавить вручную</button>
+                    <button class="btn" onclick="addWorkManual()">Добавить</button>
                 </div>
 
+                <!-- Список позиций -->
                 <div class="card">
-                    <h3>Список</h3>
+                    <h3>Смета</h3>
                     <div id="works-list"></div>
                     <div class="total-row"><span>ИТОГО:</span><span id="total-sum">0.00 ₽</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Окно редактирования сметы (вызывается по клику на позицию) -->
+        <div id="screen-edit-work" class="hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Изменить позицию</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group"><label>Название</label><input type="text" id="edit-work-name"></div>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="form-group" style="flex: 1;"><label>Цена (₽)</label><input type="number" id="edit-work-price"></div>
+                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="edit-work-qty"></div>
+                    </div>
+                    <button class="btn btn-green" onclick="saveEditedWork()">Сохранить изменения</button>
+                    <button class="btn btn-red" onclick="deleteEditedWork()" style="margin-top: 15px;">Удалить из сметы</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Окно редактирования справочника (работы) -->
+        <div id="screen-edit-catalog" class="hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить работу</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group"><label>Название работы</label><input type="text" id="edit-cat-name"></div>
+                    <div class="form-group">
+                        <label>Единица измерения</label>
+                        <select id="edit-cat-unit">
+                            <option value="м²">м²</option>
+                            <option value="м.п.">м.п.</option>
+                            <option value="шт.">шт.</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Цена (₽)</label><input type="number" id="edit-cat-price"></div>
+                    <div class="form-group">
+                        <label>Автоподстановка количества</label>
+                        <select id="edit-cat-qty-source">
+                            <option value="area">Из площади (м²)</option>
+                            <option value="perimeter">Из периметра (м)</option>
+                            <option value="manual">Вручную</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-green" onclick="saveEditedCatalog()">Сохранить</button>
+                    <button class="btn btn-red" onclick="deleteEditedCatalog()" style="margin-top: 15px;">Удалить из справочника</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Окно редактирования справочника (материалы) -->
+        <div id="screen-edit-material" class="hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить материал</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group"><label>Название материала</label><input type="text" id="edit-mat-name"></div>
+                    <div class="form-group"><label>Ссылка на картинку</label><input type="text" id="edit-mat-img"></div>
+                    <div class="form-group">
+                        <label>Единица измерения</label>
+                        <select id="edit-mat-unit">
+                            <option value="шт.">шт.</option>
+                            <option value="м">м</option>
+                            <option value="м²">м²</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Цена (₽)</label><input type="number" id="edit-mat-price"></div>
+                    <button class="btn btn-green" onclick="saveEditedMaterial()">Сохранить</button>
+                    <button class="btn btn-red" onclick="deleteEditedMaterial()" style="margin-top: 15px;">Удалить материал</button>
                 </div>
             </div>
         </div>
@@ -230,10 +291,15 @@
         const tg = window.Telegram.WebApp;
         if (tg) tg.expand();
 
-        let projects = JSON.parse(localStorage.getItem('smeta_projects_v8')) || [];
-        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v3')) || [];
-        let materials = JSON.parse(localStorage.getItem('smeta_materials_v1')) || [];
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_v9')) || [];
+        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v4')) || [];
+        let materials = JSON.parse(localStorage.getItem('smeta_materials_v2')) || [];
         let currentProjectIndex = null;
+        
+        // Временные переменные для редактирования
+        let editingWorkIndex = null;
+        let editingCatalogIndex = null;
+        let editingMaterialIndex = null;
 
         function showScreen(screenId) {
             document.querySelectorAll('#app > div').forEach(el => el.classList.add('hidden'));
@@ -251,7 +317,6 @@
             document.getElementById('tab-main-projects').classList.toggle('active', tab === 'projects');
             document.getElementById('tab-main-catalog').classList.toggle('active', tab === 'catalog');
             document.getElementById('tab-main-materials').classList.toggle('active', tab === 'materials');
-            
             document.getElementById('main-projects-view').classList.toggle('hidden', tab !== 'projects');
             document.getElementById('main-catalog-view').classList.toggle('hidden', tab !== 'catalog');
             document.getElementById('main-materials-view').classList.toggle('hidden', tab !== 'materials');
@@ -268,9 +333,7 @@
         function saveProject() {
             const name = document.getElementById('proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
-            projects.push({
-                name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, works: [], room: null
-            });
+            projects.push({ name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, works: [], room: null });
             saveToLocal();
             showMain();
         }
@@ -307,7 +370,7 @@
             if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов.</div>';
         }
 
-        // --- РАБОТЫ ---
+        // --- СПРАВОЧНИК (РАБОТЫ) ---
         function showAddCatalogItem() {
             document.getElementById('cat-name').value = '';
             document.getElementById('cat-price').value = '';
@@ -332,18 +395,48 @@
             catalog.forEach((item, index) => {
                 let srcText = item.qtySource === 'area' ? 'из площади' : (item.qtySource === 'perimeter' ? 'из периметра' : 'вручную');
                 list.innerHTML += `
-                    <div class="card" style="padding: 10px 15px;">
+                    <div class="card" style="padding: 10px 15px; cursor: pointer;" onclick="openEditCatalog(${index})">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
                                 <div class="catalog-title">${item.name}</div>
                                 <div class="catalog-desc">${item.price} ₽ / ${item.unit} • Кол-во: ${srcText}</div>
                             </div>
-                            <button onclick="deleteItem('catalog', ${index})" style="background: none; border: none; color: #e74c3c; font-size: 20px;">✕</button>
+                            <div style="font-size: 20px; color: #ccc;">✎</div>
                         </div>
                     </div>
                 `;
             });
             if(catalog.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Список работ пуст.</div>';
+        }
+
+        function openEditCatalog(index) {
+            editingCatalogIndex = index;
+            const item = catalog[index];
+            document.getElementById('edit-cat-name').value = item.name;
+            document.getElementById('edit-cat-price').value = item.price;
+            document.getElementById('edit-cat-unit').value = item.unit;
+            document.getElementById('edit-cat-qty-source').value = item.qtySource;
+            showScreen('screen-edit-catalog');
+        }
+
+        function saveEditedCatalog() {
+            const item = catalog[editingCatalogIndex];
+            item.name = document.getElementById('edit-cat-name').value;
+            item.price = parseFloat(document.getElementById('edit-cat-price').value) || 0;
+            item.unit = document.getElementById('edit-cat-unit').value;
+            item.qtySource = document.getElementById('edit-cat-qty-source').value;
+            saveToLocal();
+            showMain();
+            switchMainTab('catalog');
+        }
+
+        function deleteEditedCatalog() {
+            if(confirm("Удалить работу из справочника?")) {
+                catalog.splice(editingCatalogIndex, 1);
+                saveToLocal();
+                showMain();
+                switchMainTab('catalog');
+            }
         }
 
         // --- МАТЕРИАЛЫ ---
@@ -372,7 +465,7 @@
             materials.forEach((item, index) => {
                 let imgHtml = item.img ? `<img src="${item.img}" class="catalog-img" onerror="this.style.display='none'">` : `<div class="catalog-img"></div>`;
                 list.innerHTML += `
-                    <div class="card" style="padding: 10px 15px;">
+                    <div class="card" style="padding: 10px 15px; cursor: pointer;" onclick="openEditMaterial(${index})">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <div style="display: flex; gap: 10px; align-items: center;">
                                 ${imgHtml}
@@ -381,7 +474,7 @@
                                     <div class="catalog-desc">${item.price} ₽ / ${item.unit}</div>
                                 </div>
                             </div>
-                            <button onclick="deleteItem('materials', ${index})" style="background: none; border: none; color: #e74c3c; font-size: 20px;">✕</button>
+                            <div style="font-size: 20px; color: #ccc;">✎</div>
                         </div>
                     </div>
                 `;
@@ -389,17 +482,37 @@
             if(materials.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Список материалов пуст.</div>';
         }
 
-        function deleteItem(type, index) {
-            if(confirm("Удалить?")) {
-                if (type === 'catalog') catalog.splice(index, 1);
-                else materials.splice(index, 1);
+        function openEditMaterial(index) {
+            editingMaterialIndex = index;
+            const item = materials[index];
+            document.getElementById('edit-mat-name').value = item.name;
+            document.getElementById('edit-mat-price').value = item.price;
+            document.getElementById('edit-mat-unit').value = item.unit;
+            document.getElementById('edit-mat-img').value = item.img;
+            showScreen('screen-edit-material');
+        }
+
+        function saveEditedMaterial() {
+            const item = materials[editingMaterialIndex];
+            item.name = document.getElementById('edit-mat-name').value;
+            item.price = parseFloat(document.getElementById('edit-mat-price').value) || 0;
+            item.unit = document.getElementById('edit-mat-unit').value;
+            item.img = document.getElementById('edit-mat-img').value;
+            saveToLocal();
+            showMain();
+            switchMainTab('materials');
+        }
+
+        function deleteEditedMaterial() {
+            if(confirm("Удалить материал из справочника?")) {
+                materials.splice(editingMaterialIndex, 1);
                 saveToLocal();
                 showMain();
-                switchMainTab(type === 'catalog' ? 'catalog' : 'materials');
+                switchMainTab('materials');
             }
         }
 
-        // --- СМЕТА И ВЫБОР ---
+        // --- СМЕТА (ВНУТРИ ПРОЕКТА) ---
         function renderEstimate() {
             const proj = projects[currentProjectIndex];
             const box = document.getElementById('room-status-box');
@@ -471,7 +584,6 @@
             } else if (type === 'catalog' && item.qtySource === 'perimeter') {
                 qty = proj.room.perimeter;
             } else {
-                // Для материалов или ручного ввода работ спрашиваем
                 const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
                 if (input === null) return;
                 qty = parseFloat(input) || 0;
@@ -514,14 +626,14 @@
                 const sum = w.price * w.qty;
                 total += sum;
                 list.innerHTML += `
-                    <div class="item-row">
+                    <div class="item-row" onclick="openEditWork(${i})">
                         <div>
                             <div style="font-weight: bold; color:#333;">${w.name}</div>
                             <div style="font-size: 12px; color: #666;">${w.qty} x ${w.price} ₽</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <span style="font-weight: bold; color:#333;">${sum.toFixed(2)} ₽</span>
-                            <button onclick="deleteWork(${i})" style="background: none; border: none; color: #999; font-size: 18px;">✕</button>
+                            <div style="font-size: 18px; color: #ccc;">✎</div>
                         </div>
                     </div>
                 `;
@@ -531,10 +643,31 @@
             document.getElementById('total-sum').innerText = total.toFixed(2) + ' ₽';
         }
 
-        function deleteWork(index) {
-            projects[currentProjectIndex].works.splice(index, 1);
+        // Редактирование позиции в смете
+        function openEditWork(index) {
+            editingWorkIndex = index;
+            const w = projects[currentProjectIndex].works[index];
+            document.getElementById('edit-work-name').value = w.name;
+            document.getElementById('edit-work-price').value = w.price;
+            document.getElementById('edit-work-qty').value = w.qty;
+            showScreen('screen-edit-work');
+        }
+
+        function saveEditedWork() {
+            const w = projects[currentProjectIndex].works[editingWorkIndex];
+            w.name = document.getElementById('edit-work-name').value;
+            w.price = parseFloat(document.getElementById('edit-work-price').value) || 0;
+            w.qty = parseFloat(document.getElementById('edit-work-qty').value) || 0;
             saveToLocal();
-            renderWorks();
+            backToEstimate();
+        }
+
+        function deleteEditedWork() {
+            if(confirm("Удалить эту позицию из сметы?")) {
+                projects[currentProjectIndex].works.splice(editingWorkIndex, 1);
+                saveToLocal();
+                backToEstimate();
+            }
         }
 
         // --- ПОМЕЩЕНИЕ ---
@@ -703,9 +836,9 @@
         }
 
         function saveToLocal() {
-            localStorage.setItem('smeta_projects_v8', JSON.stringify(projects));
-            localStorage.setItem('smeta_catalog_v3', JSON.stringify(catalog));
-            localStorage.setItem('smeta_materials_v1', JSON.stringify(materials));
+            localStorage.setItem('smeta_projects_v9', JSON.stringify(projects));
+            localStorage.setItem('smeta_catalog_v4', JSON.stringify(catalog));
+            localStorage.setItem('smeta_materials_v2', JSON.stringify(materials));
         }
 
         showMain();
