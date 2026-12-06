@@ -54,6 +54,8 @@
         .main-tabs { display: flex; background: #ffffff !important; border-bottom: 1px solid #e0e0e0; }
         .main-tab { flex: 1; text-align: center; padding: 12px; font-weight: bold; color: #666666 !important; cursor: pointer; border-bottom: 2px solid transparent; font-size: 14px;}
         .main-tab.active { color: var(--main-orange) !important; border-bottom-color: var(--main-orange); }
+
+        .room-card { background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; padding: 10px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
     </style>
 </head>
 <body>
@@ -90,7 +92,7 @@
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Проект</div></div>
             <div class="container">
                 <div class="card">
-                    <div class="form-group"><label>Название</label><input type="text" id="proj-name" placeholder="Например, Потолки Рома"></div>
+                    <div class="form-group"><label>Название (Объект)</label><input type="text" id="proj-name" placeholder="Например, Квартира на Ленина"></div>
                     <div class="form-group"><label>Адрес</label><input type="text" id="proj-address"></div>
                     <div class="form-group"><label>Заказчик</label><input type="text" id="proj-client"></div>
                     <button class="btn" onclick="saveProject()">Сохранить проект</button>
@@ -153,6 +155,7 @@
                 <span>Периметр: <span id="c-perim" style="color: var(--main-orange);">0.00</span> м</span>
             </div>
             <div class="container">
+                <div class="form-group"><label>Название помещения</label><input type="text" id="room-name-input" placeholder="Например, Зал или Кухня"></div>
                 <div class="tab-buttons">
                     <button class="tab-btn active" id="tab-simple" onclick="switchForm('simple')">Простая</button>
                     <button class="tab-btn" id="tab-complex" onclick="switchForm('complex')">Сложная</button>
@@ -178,9 +181,14 @@
 
         <!-- Смета -->
         <div id="screen-estimate" class="hidden">
-            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета</div></div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета объекта</div></div>
             <div class="container">
-                <div id="room-status-box"></div>
+                <!-- Блок помещений -->
+                <div class="card">
+                    <h3>Помещения объекта</h3>
+                    <div id="project-rooms-list"></div>
+                    <button class="btn btn-dark" onclick="addNewRoom()" style="margin-top: 10px;">+ Добавить помещение</button>
+                </div>
 
                 <!-- Пикеры -->
                 <div id="catalog-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
@@ -197,6 +205,10 @@
                 <!-- Блок добавления -->
                 <div class="card" id="add-work-card">
                     <h3>Добавить в смету</h3>
+                    <div class="form-group">
+                        <label>В какое помещение добавить?</label>
+                        <select id="target-room-select"></select>
+                    </div>
                     <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                         <button class="btn btn-blue" style="margin-top:0;" onclick="openPicker('catalog')">Работа</button>
                         <button class="btn btn-purple" style="margin-top:0;" onclick="openPicker('material')">Материал</button>
@@ -210,11 +222,14 @@
                     <button class="btn" onclick="addWorkManual()">Добавить</button>
                 </div>
 
-                <!-- Список позиций -->
+                <!-- Список позиций по помещениям -->
+                <div id="works-container"></div>
+
                 <div class="card">
-                    <h3>Смета</h3>
-                    <div id="works-list"></div>
-                    <div class="total-row"><span>ИТОГО:</span><span id="total-sum">0.00 ₽</span></div>
+                    <div class="total-row" style="font-size: 18px; margin-top: 0; padding-top: 0; border: none;">
+                        <span>ИТОГО ПО ОБЪЕКТУ:</span>
+                        <span id="total-sum" style="color: var(--main-orange);">0.00 ₽</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -291,13 +306,13 @@
         const tg = window.Telegram.WebApp;
         if (tg) tg.expand();
 
-        let projects = JSON.parse(localStorage.getItem('smeta_projects_v9')) || [];
-        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v4')) || [];
-        let materials = JSON.parse(localStorage.getItem('smeta_materials_v2')) || [];
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_v10')) || [];
+        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v5')) || [];
+        let materials = JSON.parse(localStorage.getItem('smeta_materials_v3')) || [];
         let currentProjectIndex = null;
         
-        // Временные переменные для редактирования
         let editingWorkIndex = null;
+        let editingWorkRoomIndex = null; // Индекс помещения, в котором редактируем
         let editingCatalogIndex = null;
         let editingMaterialIndex = null;
 
@@ -333,7 +348,7 @@
         function saveProject() {
             const name = document.getElementById('proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
-            projects.push({ name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, works: [], room: null });
+            projects.push({ name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, rooms: [] });
             saveToLocal();
             showMain();
         }
@@ -351,10 +366,17 @@
             const list = document.getElementById('projects-list');
             list.innerHTML = '';
             projects.forEach((proj, index) => {
-                const total = proj.works.reduce((sum, w) => sum + (w.price * w.qty), 0);
-                let roomInfo = proj.room 
-                    ? `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Размеры введены (S=${proj.room.area.toFixed(2)} м²)</div>`
-                    : `<div style="font-size: 12px; color: #e74c3c; margin-top: 5px;">Размеры не введены!</div>`;
+                let total = 0;
+                let roomsCount = proj.rooms ? proj.rooms.length : 0;
+                if (proj.rooms) {
+                    proj.rooms.forEach(r => {
+                        r.works.forEach(w => total += w.price * w.qty);
+                    });
+                }
+
+                let roomInfo = roomsCount > 0 
+                    ? `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Помещений: ${roomsCount}</div>`
+                    : `<div style="font-size: 12px; color: #e74c3c; margin-top: 5px;">Нет помещений</div>`;
                 list.innerHTML += `
                     <div class="card" onclick="openProject(${index})">
                         <div style="font-weight: bold; font-size: 16px;">${proj.name}</div>
@@ -370,7 +392,7 @@
             if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов.</div>';
         }
 
-        // --- СПРАВОЧНИК (РАБОТЫ) ---
+        // --- СПРАВОЧНИК ---
         function showAddCatalogItem() {
             document.getElementById('cat-name').value = '';
             document.getElementById('cat-price').value = '';
@@ -512,40 +534,92 @@
             }
         }
 
-        // --- СМЕТА (ВНУТРИ ПРОЕКТА) ---
+        // --- СМЕТА ОБЪЕКТА ---
         function renderEstimate() {
             const proj = projects[currentProjectIndex];
-            const box = document.getElementById('room-status-box');
-            if (proj.room) {
-                box.innerHTML = `
-                    <div class="room-info-box">
-                        <b>Помещение:</b> ${proj.room.type === 'simple' ? 'Прямоугольное' : 'Сложной формы'}<br>
-                        Площадь: <b>${proj.room.area.toFixed(2)} м²</b><br>
-                        Периметр: <b>${proj.room.perimeter.toFixed(2)} м</b>
-                        <button class="btn btn-dark" style="padding: 10px; font-size: 14px; margin-top: 15px;" onclick="openRoomScreen()">Изменить размеры</button>
-                    </div>
-                `;
+            const roomsList = document.getElementById('project-rooms-list');
+            roomsList.innerHTML = '';
+            
+            if (proj.rooms.length === 0) {
+                roomsList.innerHTML = '<div style="color: #999; text-align: center; margin-bottom: 10px;">Помещений пока нет. Добавьте первое!</div>';
             } else {
-                box.innerHTML = `
-                    <div class="card" style="text-align: center;">
-                        <p style="color: #e74c3c; font-weight: bold;">Сначала нужно указать размеры!</p>
-                        <button class="btn" onclick="openRoomScreen()">Ввести размеры</button>
-                    </div>
-                `;
+                proj.rooms.forEach((room, index) => {
+                    roomsList.innerHTML += `
+                        <div class="room-card">
+                            <div>
+                                <b>${room.name || 'Без названия'}</b><br>
+                                <span style="font-size: 12px; color: #666;">S=${room.area.toFixed(2)} м², P=${room.perimeter.toFixed(2)} м</span>
+                            </div>
+                            <button class="btn btn-dark" style="width: auto; padding: 5px 10px; font-size: 12px; margin: 0;" onclick="openRoomScreen(${index})">Ред.</button>
+                        </div>
+                    `;
+                });
             }
+
+            // Обновляем выпадающий список для добавления работ
+            const select = document.getElementById('target-room-select');
+            select.innerHTML = '';
+            proj.rooms.forEach((room, index) => {
+                select.innerHTML += `<option value="${index}">${room.name || 'Помещение ' + (index+1)}</option>`;
+            });
+
             renderWorks();
         }
 
+        function addNewRoom() {
+            document.getElementById('room-name-input').value = '';
+            document.getElementById('s-l').value = '';
+            document.getElementById('s-w').value = '';
+            document.getElementById('s-h').value = '2.7';
+            // Временно сохраняем, что мы создаем новое помещение
+            editingWorkRoomIndex = -1; 
+            showScreen('screen-room');
+        }
+
+        function openRoomScreen(index) {
+            const room = projects[currentProjectIndex].rooms[index];
+            editingWorkRoomIndex = index;
+            document.getElementById('room-name-input').value = room.name || '';
+            
+            if (room.type === 'complex') {
+                switchForm('complex');
+                document.getElementById('c-points').value = room.points || 6;
+                generateComplexInputs();
+                if (room.sides) {
+                    const inputs = document.querySelectorAll('.side-input');
+                    const rows = document.querySelectorAll('.side-row');
+                    inputs.forEach((inp, i) => { if(room.sides[i]) inp.value = Math.abs(room.sides[i]); });
+                    if (room.dirs) {
+                        rows.forEach((row, i) => { 
+                            const btns = row.querySelectorAll('.dir-btn');
+                            if (room.dirs[i] === 1) { 
+                                btns[0].classList.remove('active');
+                                btns[1].classList.add('active');
+                            }
+                        });
+                    }
+                    drawComplex();
+                }
+            } else {
+                switchForm('simple');
+                document.getElementById('s-l').value = room.raw_l || '';
+                document.getElementById('s-w').value = room.raw_w || '';
+                document.getElementById('s-h').value = room.height || 2.7;
+                calcSimple();
+            }
+            showScreen('screen-room');
+        }
+
         function openPicker(type) {
-            if(!projects[currentProjectIndex].room && type === 'catalog') {
-                return tg.showAlert("Сначала введите размеры помещения для авторасчета!");
+            if(projects[currentProjectIndex].rooms.length === 0) {
+                return tg.showAlert("Сначала добавьте хотя бы одно помещение!");
             }
 
             const listId = type === 'catalog' ? 'catalog-picker-list' : 'material-picker-list';
             const list = document.getElementById(listId);
             const data = type === 'catalog' ? catalog : materials;
             
-            if(data.length === 0) return tg.showAlert("Список пуст! Добавьте элементы на главном экране.");
+            if(data.length === 0) return tg.showAlert("Список пуст! Добавьте элементы на главной.");
 
             list.innerHTML = '';
             data.forEach((item, index) => {
@@ -577,37 +651,41 @@
             const data = type === 'catalog' ? catalog : materials;
             const item = data[index];
             const proj = projects[currentProjectIndex];
+            const roomIndex = parseInt(document.getElementById('target-room-select').value);
+            const room = proj.rooms[roomIndex];
             
             let qty = 0;
             if (type === 'catalog' && item.qtySource === 'area') {
-                qty = proj.room.area;
+                qty = room.area;
             } else if (type === 'catalog' && item.qtySource === 'perimeter') {
-                qty = proj.room.perimeter;
+                qty = room.perimeter;
             } else {
                 const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
                 if (input === null) return;
                 qty = parseFloat(input) || 0;
             }
 
-            proj.works.push({ name: item.name, price: item.price, qty: qty });
+            room.works.push({ name: item.name, price: item.price, qty: qty });
             saveToLocal();
             closePicker(type);
             renderWorks();
         }
 
         function addWorkManual() {
+            const roomIndex = parseInt(document.getElementById('target-room-select').value);
+            if (isNaN(roomIndex)) return tg.showAlert("Сначала добавьте помещение!");
+            
+            const room = projects[currentProjectIndex].rooms[roomIndex];
             const name = document.getElementById('work-name').value;
             const price = parseFloat(document.getElementById('work-price').value) || 0;
             let qty = parseFloat(document.getElementById('work-qty').value) || 0;
 
             if (!name) return tg.showAlert("Введите название!");
-
-            if (qty === 0 && projects[currentProjectIndex].room) {
-                const ans = confirm("Вы не ввели количество. Подставить площадь помещения?");
-                if (ans) qty = projects[currentProjectIndex].room.area;
+            if (qty === 0) {
+                if(confirm("Подставить площадь помещения?")) qty = room.area;
             }
 
-            projects[currentProjectIndex].works.push({ name, price, qty });
+            room.works.push({ name, price, qty });
             saveToLocal();
             
             document.getElementById('work-name').value = '';
@@ -618,35 +696,55 @@
 
         function renderWorks() {
             const proj = projects[currentProjectIndex];
-            const list = document.getElementById('works-list');
-            list.innerHTML = '';
-            let total = 0;
+            const container = document.getElementById('works-container');
+            container.innerHTML = '';
+            let grandTotal = 0;
 
-            proj.works.forEach((w, i) => {
-                const sum = w.price * w.qty;
-                total += sum;
-                list.innerHTML += `
-                    <div class="item-row" onclick="openEditWork(${i})">
-                        <div>
-                            <div style="font-weight: bold; color:#333;">${w.name}</div>
-                            <div style="font-size: 12px; color: #666;">${w.qty} x ${w.price} ₽</div>
+            proj.rooms.forEach((room, rIndex) => {
+                let roomTotal = 0;
+                let worksHtml = '';
+
+                room.works.forEach((w, wIndex) => {
+                    const sum = w.price * w.qty;
+                    roomTotal += sum;
+                    worksHtml += `
+                        <div class="item-row" onclick="openEditWork(${rIndex}, ${wIndex})">
+                            <div>
+                                <div style="font-weight: bold; color:#333;">${w.name}</div>
+                                <div style="font-size: 12px; color: #666;">${w.qty} x ${w.price} ₽</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-weight: bold; color:#333;">${sum.toFixed(2)} ₽</span>
+                                <div style="font-size: 18px; color: #ccc;">✎</div>
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-weight: bold; color:#333;">${sum.toFixed(2)} ₽</span>
-                            <div style="font-size: 18px; color: #ccc;">✎</div>
+                    `;
+                });
+
+                grandTotal += roomTotal;
+
+                if (room.works.length > 0) {
+                    container.innerHTML += `
+                        <div class="card">
+                            <h3 style="border-bottom: 2px solid var(--main-orange); padding-bottom: 5px;">${room.name || 'Помещение'}</h3>
+                            ${worksHtml}
+                            <div class="total-row" style="font-size: 14px; margin-top: 10px; padding-top: 10px;">
+                                <span>Итого по помещению:</span>
+                                <span>${roomTotal.toFixed(2)} ₽</span>
+                            </div>
                         </div>
-                    </div>
-                `;
+                    `;
+                }
             });
 
-            if (proj.works.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пусто</div>';
-            document.getElementById('total-sum').innerText = total.toFixed(2) + ' ₽';
+            if (container.innerHTML === '') container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">В смете пока нет позиций</div>';
+            document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
         }
 
-        // Редактирование позиции в смете
-        function openEditWork(index) {
-            editingWorkIndex = index;
-            const w = projects[currentProjectIndex].works[index];
+        function openEditWork(rIndex, wIndex) {
+            editingWorkIndex = wIndex;
+            editingWorkRoomIndex = rIndex;
+            const w = projects[currentProjectIndex].rooms[rIndex].works[wIndex];
             document.getElementById('edit-work-name').value = w.name;
             document.getElementById('edit-work-price').value = w.price;
             document.getElementById('edit-work-qty').value = w.qty;
@@ -654,7 +752,7 @@
         }
 
         function saveEditedWork() {
-            const w = projects[currentProjectIndex].works[editingWorkIndex];
+            const w = projects[currentProjectIndex].rooms[editingWorkRoomIndex].works[editingWorkIndex];
             w.name = document.getElementById('edit-work-name').value;
             w.price = parseFloat(document.getElementById('edit-work-price').value) || 0;
             w.qty = parseFloat(document.getElementById('edit-work-qty').value) || 0;
@@ -663,8 +761,8 @@
         }
 
         function deleteEditedWork() {
-            if(confirm("Удалить эту позицию из сметы?")) {
-                projects[currentProjectIndex].works.splice(editingWorkIndex, 1);
+            if(confirm("Удалить эту позицию?")) {
+                projects[currentProjectIndex].rooms[editingWorkRoomIndex].works.splice(editingWorkIndex, 1);
                 saveToLocal();
                 backToEstimate();
             }
@@ -674,33 +772,6 @@
         function backToEstimate() {
             showScreen('screen-estimate');
             renderEstimate();
-        }
-
-        function openRoomScreen() {
-            const proj = projects[currentProjectIndex];
-            if (proj.room && proj.room.type === 'complex') {
-                switchForm('complex');
-                document.getElementById('c-points').value = proj.room.points || 6;
-                generateComplexInputs();
-                if (proj.room.sides) {
-                    const inputs = document.querySelectorAll('.side-input');
-                    const rows = document.querySelectorAll('.side-row');
-                    inputs.forEach((inp, i) => { if(proj.room.sides[i]) inp.value = Math.abs(proj.room.sides[i]); });
-                    if (proj.room.dirs) {
-                        rows.forEach((row, i) => { 
-                            const btns = row.querySelectorAll('.dir-btn');
-                            if (proj.room.dirs[i] === 1) { 
-                                btns[0].classList.remove('active');
-                                btns[1].classList.add('active');
-                            }
-                        });
-                    }
-                    drawComplex();
-                }
-            } else if (proj.room) {
-                switchForm('simple');
-            }
-            showScreen('screen-room');
         }
 
         function switchForm(type) {
@@ -720,11 +791,19 @@
         }
 
         function saveRoom(type) {
+            const name = document.getElementById('room-name-input').value || 'Без названия';
+            let roomData = { name: name, works: [] };
+
             if (type === 'simple') {
                 const l = parseFloat(document.getElementById('s-l').value) || 0;
                 const w = parseFloat(document.getElementById('s-w').value) || 0;
                 const h = parseFloat(document.getElementById('s-h').value) || 2.7;
-                projects[currentProjectIndex].room = { type: 'simple', area: l*w, perimeter: (l+w)*2, height: h };
+                roomData.type = 'simple';
+                roomData.area = l*w;
+                roomData.perimeter = (l+w)*2;
+                roomData.height = h;
+                roomData.raw_l = l;
+                roomData.raw_w = w;
             } else {
                 const area = parseFloat(document.getElementById('c-area').innerText);
                 const perim = parseFloat(document.getElementById('c-perim').innerText);
@@ -741,8 +820,26 @@
                     dirs.push(isLeft ? 1 : 0);
                 });
                 if (area === 0) return tg.showAlert("Заполните размеры сторон!");
-                projects[currentProjectIndex].room = { type: 'complex', area: area, perimeter: perim, height: h, points: points, sides: sides, dirs: dirs };
+                roomData.type = 'complex';
+                roomData.area = area;
+                roomData.perimeter = perim;
+                roomData.height = h;
+                roomData.points = points;
+                roomData.sides = sides;
+                roomData.dirs = dirs;
             }
+
+            const proj = projects[currentProjectIndex];
+            if (editingWorkRoomIndex === -1) {
+                // Новое помещение
+                proj.rooms.push(roomData);
+            } else {
+                // Редактируем существующее: сохраняем старые работы
+                const oldWorks = proj.rooms[editingWorkRoomIndex].works || [];
+                roomData.works = oldWorks;
+                proj.rooms[editingWorkRoomIndex] = roomData;
+            }
+
             saveToLocal();
             backToEstimate();
         }
@@ -836,9 +933,9 @@
         }
 
         function saveToLocal() {
-            localStorage.setItem('smeta_projects_v9', JSON.stringify(projects));
-            localStorage.setItem('smeta_catalog_v4', JSON.stringify(catalog));
-            localStorage.setItem('smeta_materials_v2', JSON.stringify(materials));
+            localStorage.setItem('smeta_projects_v10', JSON.stringify(projects));
+            localStorage.setItem('smeta_catalog_v5', JSON.stringify(catalog));
+            localStorage.setItem('smeta_materials_v3', JSON.stringify(materials));
         }
 
         showMain();
