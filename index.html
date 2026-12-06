@@ -56,6 +56,8 @@
         .main-tab.active { color: var(--main-orange) !important; border-bottom-color: var(--main-orange); }
 
         .room-card { background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; padding: 10px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .opening-row { display: flex; justify-content: space-between; align-items: center; background: #f0f0f0; padding: 10px; border-radius: 5px; margin-bottom: 5px; font-size: 14px;}
     </style>
 </head>
 <body>
@@ -117,8 +119,9 @@
                     <div class="form-group">
                         <label>Автоподстановка количества</label>
                         <select id="cat-qty-source">
-                            <option value="area">Брать площадь (м²)</option>
-                            <option value="perimeter">Брать периметр (м)</option>
+                            <option value="area">Площадь пола/потолка (м²)</option>
+                            <option value="wall_area">Площадь стен (м²)</option>
+                            <option value="perimeter">Периметр (м)</option>
                             <option value="manual">Вводить вручную</option>
                         </select>
                     </div>
@@ -150,9 +153,10 @@
         <!-- Помещение -->
         <div id="screen-room" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
-            <div style="background: #ffffff !important; color: #000000 !important; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold;">
-                <span>Площадь: <span id="c-area" style="color: var(--main-orange);">0.00</span> м²</span>
-                <span>Периметр: <span id="c-perim" style="color: var(--main-orange);">0.00</span> м</span>
+            <div style="background: #ffffff !important; color: #000000 !important; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold; font-size: 14px;">
+                <span>S пола: <span id="c-area" style="color: var(--main-orange);">0.00</span> м²</span>
+                <span>S стен: <span id="c-wall-area" style="color: var(--main-orange);">0.00</span> м²</span>
+                <span>P: <span id="c-perim" style="color: var(--main-orange);">0.00</span> м</span>
             </div>
             <div class="container">
                 <div class="form-group"><label>Название помещения</label><input type="text" id="room-name-input" placeholder="Например, Зал или Кухня"></div>
@@ -163,19 +167,30 @@
                 <div id="form-simple" class="card">
                     <h3>Размеры (м)</h3>
                     <div style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex: 1;"><label>Длина</label><input type="number" id="s-l" oninput="calcSimple()"></div>
-                        <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="calcSimple()"></div>
-                        <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="calcSimple()" value="2.7"></div>
+                        <div class="form-group" style="flex: 1;"><label>Длина</label><input type="number" id="s-l" oninput="updateRoomMath()"></div>
+                        <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="updateRoomMath()"></div>
+                        <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="updateRoomMath()" value="2.7"></div>
                     </div>
-                    <button class="btn btn-green" onclick="saveRoom('simple')">Сохранить</button>
                 </div>
                 <div id="form-complex" class="card hidden">
                     <div class="form-group"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
                     <div class="form-group"><label>Высота (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
                     <div id="complex-sides" style="margin-bottom: 15px;"></div>
                     <div class="drawing-container" id="drawing-box"><div style="color: #999; font-size: 14px;">Введите размеры</div></div>
-                    <button class="btn btn-green" onclick="saveRoom('complex')">Сохранить</button>
                 </div>
+
+                <div class="card">
+                    <h3>Проёмы (окна и двери)</h3>
+                    <div id="openings-list"></div>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <input type="text" id="op-name" placeholder="Название" style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
+                        <input type="number" id="op-w" placeholder="Ш" style="width: 60px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
+                        <input type="number" id="op-h" placeholder="В" style="width: 60px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
+                        <button class="btn btn-dark" style="width: auto; margin: 0; padding: 10px;" onclick="addOpening()">+</button>
+                    </div>
+                </div>
+
+                <button class="btn btn-green" onclick="saveRoom()">Сохранить помещение</button>
             </div>
         </div>
 
@@ -183,14 +198,12 @@
         <div id="screen-estimate" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета объекта</div></div>
             <div class="container">
-                <!-- Блок помещений -->
                 <div class="card">
                     <h3>Помещения объекта</h3>
                     <div id="project-rooms-list"></div>
                     <button class="btn btn-dark" onclick="addNewRoom()" style="margin-top: 10px;">+ Добавить помещение</button>
                 </div>
 
-                <!-- Пикеры -->
                 <div id="catalog-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
                     <h3>Выберите работу</h3>
                     <div id="catalog-picker-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
@@ -202,7 +215,6 @@
                     <button class="btn btn-dark" onclick="closePicker('material')">Отмена</button>
                 </div>
 
-                <!-- Блок добавления -->
                 <div class="card" id="add-work-card">
                     <h3>Добавить в смету</h3>
                     <div class="form-group">
@@ -222,7 +234,6 @@
                     <button class="btn" onclick="addWorkManual()">Добавить</button>
                 </div>
 
-                <!-- Список позиций по помещениям -->
                 <div id="works-container"></div>
 
                 <div class="card">
@@ -234,7 +245,7 @@
             </div>
         </div>
 
-        <!-- Окно редактирования сметы (вызывается по клику на позицию) -->
+        <!-- Редактирование позиции сметы -->
         <div id="screen-edit-work" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Изменить позицию</div></div>
             <div class="container">
@@ -250,7 +261,7 @@
             </div>
         </div>
         
-        <!-- Окно редактирования справочника (работы) -->
+        <!-- Редактирование работы справочника -->
         <div id="screen-edit-catalog" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить работу</div></div>
             <div class="container">
@@ -268,8 +279,9 @@
                     <div class="form-group">
                         <label>Автоподстановка количества</label>
                         <select id="edit-cat-qty-source">
-                            <option value="area">Из площади (м²)</option>
-                            <option value="perimeter">Из периметра (м)</option>
+                            <option value="area">Площадь пола (м²)</option>
+                            <option value="wall_area">Площадь стен (м²)</option>
+                            <option value="perimeter">Периметр (м)</option>
                             <option value="manual">Вручную</option>
                         </select>
                     </div>
@@ -279,7 +291,7 @@
             </div>
         </div>
 
-        <!-- Окно редактирования справочника (материалы) -->
+        <!-- Редактирование материала справочника -->
         <div id="screen-edit-material" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить материал</div></div>
             <div class="container">
@@ -306,15 +318,17 @@
         const tg = window.Telegram.WebApp;
         if (tg) tg.expand();
 
-        let projects = JSON.parse(localStorage.getItem('smeta_projects_v10')) || [];
-        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v5')) || [];
-        let materials = JSON.parse(localStorage.getItem('smeta_materials_v3')) || [];
-        let currentProjectIndex = null;
+        // ВАЖНО: Теперь ключи зафиксированы. Данные не будут сбрасываться!
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_final')) || [];
+        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_final')) || [];
+        let materials = JSON.parse(localStorage.getItem('smeta_materials_final')) || [];
         
+        let currentProjectIndex = null;
+        let editingWorkRoomIndex = null;
         let editingWorkIndex = null;
-        let editingWorkRoomIndex = null; // Индекс помещения, в котором редактируем
         let editingCatalogIndex = null;
         let editingMaterialIndex = null;
+        let tempOpenings = [];
 
         function showScreen(screenId) {
             document.querySelectorAll('#app > div').forEach(el => el.classList.add('hidden'));
@@ -392,7 +406,7 @@
             if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов.</div>';
         }
 
-        // --- СПРАВОЧНИК ---
+        // --- СПРАВОЧНИК (РАБОТЫ) ---
         function showAddCatalogItem() {
             document.getElementById('cat-name').value = '';
             document.getElementById('cat-price').value = '';
@@ -415,7 +429,11 @@
             const list = document.getElementById('catalog-list');
             list.innerHTML = '';
             catalog.forEach((item, index) => {
-                let srcText = item.qtySource === 'area' ? 'из площади' : (item.qtySource === 'perimeter' ? 'из периметра' : 'вручную');
+                let srcText = 'вручную';
+                if(item.qtySource === 'area') srcText = 'по площади пола';
+                if(item.qtySource === 'wall_area') srcText = 'по площади стен';
+                if(item.qtySource === 'perimeter') srcText = 'по периметру';
+
                 list.innerHTML += `
                     <div class="card" style="padding: 10px 15px; cursor: pointer;" onclick="openEditCatalog(${index})">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -541,14 +559,14 @@
             roomsList.innerHTML = '';
             
             if (proj.rooms.length === 0) {
-                roomsList.innerHTML = '<div style="color: #999; text-align: center; margin-bottom: 10px;">Помещений пока нет. Добавьте первое!</div>';
+                roomsList.innerHTML = '<div style="color: #999; text-align: center; margin-bottom: 10px;">Помещений пока нет.</div>';
             } else {
                 proj.rooms.forEach((room, index) => {
                     roomsList.innerHTML += `
                         <div class="room-card">
                             <div>
                                 <b>${room.name || 'Без названия'}</b><br>
-                                <span style="font-size: 12px; color: #666;">S=${room.area.toFixed(2)} м², P=${room.perimeter.toFixed(2)} м</span>
+                                <span style="font-size: 12px; color: #666;">S пола: ${room.area.toFixed(2)} м² | S стен: ${room.wallArea ? room.wallArea.toFixed(2) : '?'} м²</span>
                             </div>
                             <button class="btn btn-dark" style="width: auto; padding: 5px 10px; font-size: 12px; margin: 0;" onclick="openRoomScreen(${index})">Ред.</button>
                         </div>
@@ -556,7 +574,6 @@
                 });
             }
 
-            // Обновляем выпадающий список для добавления работ
             const select = document.getElementById('target-room-select');
             select.innerHTML = '';
             proj.rooms.forEach((room, index) => {
@@ -571,15 +588,18 @@
             document.getElementById('s-l').value = '';
             document.getElementById('s-w').value = '';
             document.getElementById('s-h').value = '2.7';
-            // Временно сохраняем, что мы создаем новое помещение
+            tempOpenings = [];
+            renderOpenings();
             editingWorkRoomIndex = -1; 
             showScreen('screen-room');
+            switchForm('simple');
         }
 
         function openRoomScreen(index) {
             const room = projects[currentProjectIndex].rooms[index];
             editingWorkRoomIndex = index;
             document.getElementById('room-name-input').value = room.name || '';
+            tempOpenings = room.openings ? JSON.parse(JSON.stringify(room.openings)) : [];
             
             if (room.type === 'complex') {
                 switchForm('complex');
@@ -605,9 +625,267 @@
                 document.getElementById('s-l').value = room.raw_l || '';
                 document.getElementById('s-w').value = room.raw_w || '';
                 document.getElementById('s-h').value = room.height || 2.7;
-                calcSimple();
+                updateRoomMath();
             }
+            renderOpenings();
             showScreen('screen-room');
+        }
+
+        // --- ПРОЁМЫ ---
+        function addOpening() {
+            const name = document.getElementById('op-name').value || 'Проём';
+            const w = parseFloat(document.getElementById('op-w').value) || 0;
+            const h = parseFloat(document.getElementById('op-h').value) || 0;
+            if (w === 0 || h === 0) return tg.showAlert("Введите ширину и высоту проёма!");
+            
+            tempOpenings.push({ name, w, h, area: w * h });
+            document.getElementById('op-name').value = '';
+            document.getElementById('op-w').value = '';
+            document.getElementById('op-h').value = '';
+            renderOpenings();
+            updateRoomMath();
+        }
+
+        function deleteOpening(index) {
+            tempOpenings.splice(index, 1);
+            renderOpenings();
+            updateRoomMath();
+        }
+
+        function renderOpenings() {
+            const list = document.getElementById('openings-list');
+            list.innerHTML = '';
+            tempOpenings.forEach((op, i) => {
+                list.innerHTML += `
+                    <div class="opening-row">
+                        <div>${op.name}: ${op.w} x ${op.h} м (${op.area.toFixed(2)} м²)</div>
+                        <button onclick="deleteOpening(${i})" style="background: none; border: none; color: #e74c3c; font-size: 18px;">✕</button>
+                    </div>
+                `;
+            });
+            if (tempOpenings.length === 0) list.innerHTML = '<div style="color: #999; font-size: 12px;">Проёмов нет</div>';
+        }
+
+        // --- МАТЕМАТИКА ПОМЕЩЕНИЯ ---
+        function updateRoomMath() {
+            const l = parseFloat(document.getElementById('s-l').value) || 0;
+            const w = parseFloat(document.getElementById('s-w').value) || 0;
+            const h = parseFloat(document.getElementById('s-h').value) || 0;
+            
+            const area = l * w;
+            const perim = (l + w) * 2;
+            let wallArea = perim * h;
+
+            let openingsArea = tempOpenings.reduce((sum, op) => sum + op.area, 0);
+            let finalWallArea = wallArea - openingsArea;
+            if (finalWallArea < 0) finalWallArea = 0;
+
+            document.getElementById('c-area').innerText = area.toFixed(2);
+            document.getElementById('c-perim').innerText = perim.toFixed(2);
+            document.getElementById('c-wall-area').innerText = finalWallArea.toFixed(2);
+        }
+
+        // --- СОХРАНЕНИЕ ПОМЕЩЕНИЯ ---
+        function saveRoom() {
+            const name = document.getElementById('room-name-input').value || 'Без названия';
+            let roomData = { name: name, works: [], openings: tempOpenings };
+            
+            const isSimple = !document.getElementById('tab-simple').classList.contains('active') === false;
+
+            if (isSimple) {
+                const l = parseFloat(document.getElementById('s-l').value) || 0;
+                const w = parseFloat(document.getElementById('s-w').value) || 0;
+                const h = parseFloat(document.getElementById('s-h').value) || 2.7;
+                const area = l * w;
+                const perim = (l + w) * 2;
+                let wallArea = (perim * h) - tempOpenings.reduce((sum, op) => sum + op.area, 0);
+
+                roomData.type = 'simple';
+                roomData.area = area;
+                roomData.wallArea = wallArea > 0 ? wallArea : 0;
+                roomData.perimeter = perim;
+                roomData.height = h;
+                roomData.raw_l = l;
+                roomData.raw_w = w;
+            } else {
+                const area = parseFloat(document.getElementById('c-area').innerText);
+                const perim = parseFloat(document.getElementById('c-perim').innerText);
+                const wallArea = parseFloat(document.getElementById('c-wall-area').innerText);
+                const h = parseFloat(document.getElementById('c-h').value) || 2.7;
+                const points = parseInt(document.getElementById('c-points').value) || 6;
+                const rows = document.querySelectorAll('.side-row');
+                const sides = [];
+                const dirs = [];
+                rows.forEach(row => {
+                    const val = parseFloat(row.querySelector('.side-input').value) || 0;
+                    const btns = row.querySelectorAll('.dir-btn');
+                    const isLeft = btns[1].classList.contains('active');
+                    sides.push(isLeft ? -val : val);
+                    dirs.push(isLeft ? 1 : 0);
+                });
+                if (area === 0) return tg.showAlert("Заполните размеры сторон!");
+                roomData.type = 'complex';
+                roomData.area = area;
+                roomData.wallArea = wallArea;
+                roomData.perimeter = perim;
+                roomData.height = h;
+                roomData.points = points;
+                roomData.sides = sides;
+                roomData.dirs = dirs;
+            }
+
+            const proj = projects[currentProjectIndex];
+            if (editingWorkRoomIndex === -1) {
+                proj.rooms.push(roomData);
+            } else {
+                const oldWorks = proj.rooms[editingWorkRoomIndex].works || [];
+                roomData.works = oldWorks;
+                proj.rooms[editingWorkRoomIndex] = roomData;
+            }
+
+            saveToLocal();
+            backToEstimate();
+        }
+
+        function addFromPicker(type, index) {
+            const data = type === 'catalog' ? catalog : materials;
+            const item = data[index];
+            const proj = projects[currentProjectIndex];
+            const roomIndex = parseInt(document.getElementById('target-room-select').value);
+            const room = proj.rooms[roomIndex];
+            
+            let qty = 0;
+            if (type === 'catalog') {
+                if (item.qtySource === 'area') qty = room.area;
+                else if (item.qtySource === 'wall_area') qty = room.wallArea || 0;
+                else if (item.qtySource === 'perimeter') qty = room.perimeter;
+                else {
+                    const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
+                    if (input === null) return;
+                    qty = parseFloat(input) || 0;
+                }
+            } else {
+                const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
+                if (input === null) return;
+                qty = parseFloat(input) || 0;
+            }
+
+            room.works.push({ name: item.name, price: item.price, qty: qty });
+            saveToLocal();
+            closePicker(type);
+            renderWorks();
+        }
+
+        function addWorkManual() {
+            const roomIndex = parseInt(document.getElementById('target-room-select').value);
+            if (isNaN(roomIndex)) return tg.showAlert("Сначала добавьте помещение!");
+            
+            const room = projects[currentProjectIndex].rooms[roomIndex];
+            const name = document.getElementById('work-name').value;
+            const price = parseFloat(document.getElementById('work-price').value) || 0;
+            let qty = parseFloat(document.getElementById('work-qty').value) || 0;
+
+            if (!name) return tg.showAlert("Введите название!");
+            if (qty === 0) {
+                if(confirm("Подставить площадь пола?")) qty = room.area;
+            }
+
+            room.works.push({ name, price, qty });
+            saveToLocal();
+            
+            document.getElementById('work-name').value = '';
+            document.getElementById('work-price').value = '';
+            document.getElementById('work-qty').value = '';
+            renderWorks();
+        }
+
+        function renderWorks() {
+            const proj = projects[currentProjectIndex];
+            const container = document.getElementById('works-container');
+            container.innerHTML = '';
+            let grandTotal = 0;
+
+            proj.rooms.forEach((room, rIndex) => {
+                let roomTotal = 0;
+                let worksHtml = '';
+
+                room.works.forEach((w, wIndex) => {
+                    const sum = w.price * w.qty;
+                    roomTotal += sum;
+                    worksHtml += `
+                        <div class="item-row" onclick="openEditWork(${rIndex}, ${wIndex})">
+                            <div>
+                                <div style="font-weight: bold; color:#333;">${w.name}</div>
+                                <div style="font-size: 12px; color: #666;">${w.qty.toFixed(2)} x ${w.price} ₽</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-weight: bold; color:#333;">${sum.toFixed(2)} ₽</span>
+                                <div style="font-size: 18px; color: #ccc;">✎</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                grandTotal += roomTotal;
+
+                if (room.works.length > 0) {
+                    container.innerHTML += `
+                        <div class="card">
+                            <h3 style="border-bottom: 2px solid var(--main-orange); padding-bottom: 5px;">${room.name || 'Помещение'}</h3>
+                            ${worksHtml}
+                            <div class="total-row" style="font-size: 14px; margin-top: 10px; padding-top: 10px;">
+                                <span>Итого по помещению:</span>
+                                <span>${roomTotal.toFixed(2)} ₽</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            if (container.innerHTML === '') container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">В смете пока нет позиций</div>';
+            document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
+        }
+
+        // --- ОСТАЛЬНЫЕ ФУНКЦИИ ---
+        function openEditWork(rIndex, wIndex) {
+            editingWorkIndex = wIndex;
+            editingWorkRoomIndex = rIndex;
+            const w = projects[currentProjectIndex].rooms[rIndex].works[wIndex];
+            document.getElementById('edit-work-name').value = w.name;
+            document.getElementById('edit-work-price').value = w.price;
+            document.getElementById('edit-work-qty').value = w.qty;
+            showScreen('screen-edit-work');
+        }
+
+        function saveEditedWork() {
+            const w = projects[currentProjectIndex].rooms[editingWorkRoomIndex].works[editingWorkIndex];
+            w.name = document.getElementById('edit-work-name').value;
+            w.price = parseFloat(document.getElementById('edit-work-price').value) || 0;
+            w.qty = parseFloat(document.getElementById('edit-work-qty').value) || 0;
+            saveToLocal();
+            backToEstimate();
+        }
+
+        function deleteEditedWork() {
+            if(confirm("Удалить эту позицию?")) {
+                projects[currentProjectIndex].rooms[editingWorkRoomIndex].works.splice(editingWorkIndex, 1);
+                saveToLocal();
+                backToEstimate();
+            }
+        }
+
+        function backToEstimate() {
+            showScreen('screen-estimate');
+            renderEstimate();
+        }
+
+        function switchForm(type) {
+            document.getElementById('tab-simple').classList.toggle('active', type === 'simple');
+            document.getElementById('tab-complex').classList.toggle('active', type === 'complex');
+            document.getElementById('form-simple').classList.toggle('hidden', type !== 'simple');
+            document.getElementById('form-complex').classList.toggle('hidden', type !== 'complex');
+            if (type === 'complex') generateComplexInputs();
+            else if (type === 'simple') updateRoomMath();
         }
 
         function openPicker(type) {
@@ -645,203 +923,6 @@
         function closePicker(type) {
             document.getElementById(type + '-picker').classList.add('hidden');
             document.getElementById('add-work-card').classList.remove('hidden');
-        }
-
-        function addFromPicker(type, index) {
-            const data = type === 'catalog' ? catalog : materials;
-            const item = data[index];
-            const proj = projects[currentProjectIndex];
-            const roomIndex = parseInt(document.getElementById('target-room-select').value);
-            const room = proj.rooms[roomIndex];
-            
-            let qty = 0;
-            if (type === 'catalog' && item.qtySource === 'area') {
-                qty = room.area;
-            } else if (type === 'catalog' && item.qtySource === 'perimeter') {
-                qty = room.perimeter;
-            } else {
-                const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
-                if (input === null) return;
-                qty = parseFloat(input) || 0;
-            }
-
-            room.works.push({ name: item.name, price: item.price, qty: qty });
-            saveToLocal();
-            closePicker(type);
-            renderWorks();
-        }
-
-        function addWorkManual() {
-            const roomIndex = parseInt(document.getElementById('target-room-select').value);
-            if (isNaN(roomIndex)) return tg.showAlert("Сначала добавьте помещение!");
-            
-            const room = projects[currentProjectIndex].rooms[roomIndex];
-            const name = document.getElementById('work-name').value;
-            const price = parseFloat(document.getElementById('work-price').value) || 0;
-            let qty = parseFloat(document.getElementById('work-qty').value) || 0;
-
-            if (!name) return tg.showAlert("Введите название!");
-            if (qty === 0) {
-                if(confirm("Подставить площадь помещения?")) qty = room.area;
-            }
-
-            room.works.push({ name, price, qty });
-            saveToLocal();
-            
-            document.getElementById('work-name').value = '';
-            document.getElementById('work-price').value = '';
-            document.getElementById('work-qty').value = '';
-            renderWorks();
-        }
-
-        function renderWorks() {
-            const proj = projects[currentProjectIndex];
-            const container = document.getElementById('works-container');
-            container.innerHTML = '';
-            let grandTotal = 0;
-
-            proj.rooms.forEach((room, rIndex) => {
-                let roomTotal = 0;
-                let worksHtml = '';
-
-                room.works.forEach((w, wIndex) => {
-                    const sum = w.price * w.qty;
-                    roomTotal += sum;
-                    worksHtml += `
-                        <div class="item-row" onclick="openEditWork(${rIndex}, ${wIndex})">
-                            <div>
-                                <div style="font-weight: bold; color:#333;">${w.name}</div>
-                                <div style="font-size: 12px; color: #666;">${w.qty} x ${w.price} ₽</div>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="font-weight: bold; color:#333;">${sum.toFixed(2)} ₽</span>
-                                <div style="font-size: 18px; color: #ccc;">✎</div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                grandTotal += roomTotal;
-
-                if (room.works.length > 0) {
-                    container.innerHTML += `
-                        <div class="card">
-                            <h3 style="border-bottom: 2px solid var(--main-orange); padding-bottom: 5px;">${room.name || 'Помещение'}</h3>
-                            ${worksHtml}
-                            <div class="total-row" style="font-size: 14px; margin-top: 10px; padding-top: 10px;">
-                                <span>Итого по помещению:</span>
-                                <span>${roomTotal.toFixed(2)} ₽</span>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-
-            if (container.innerHTML === '') container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">В смете пока нет позиций</div>';
-            document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
-        }
-
-        function openEditWork(rIndex, wIndex) {
-            editingWorkIndex = wIndex;
-            editingWorkRoomIndex = rIndex;
-            const w = projects[currentProjectIndex].rooms[rIndex].works[wIndex];
-            document.getElementById('edit-work-name').value = w.name;
-            document.getElementById('edit-work-price').value = w.price;
-            document.getElementById('edit-work-qty').value = w.qty;
-            showScreen('screen-edit-work');
-        }
-
-        function saveEditedWork() {
-            const w = projects[currentProjectIndex].rooms[editingWorkRoomIndex].works[editingWorkIndex];
-            w.name = document.getElementById('edit-work-name').value;
-            w.price = parseFloat(document.getElementById('edit-work-price').value) || 0;
-            w.qty = parseFloat(document.getElementById('edit-work-qty').value) || 0;
-            saveToLocal();
-            backToEstimate();
-        }
-
-        function deleteEditedWork() {
-            if(confirm("Удалить эту позицию?")) {
-                projects[currentProjectIndex].rooms[editingWorkRoomIndex].works.splice(editingWorkIndex, 1);
-                saveToLocal();
-                backToEstimate();
-            }
-        }
-
-        // --- ПОМЕЩЕНИЕ ---
-        function backToEstimate() {
-            showScreen('screen-estimate');
-            renderEstimate();
-        }
-
-        function switchForm(type) {
-            document.getElementById('tab-simple').classList.toggle('active', type === 'simple');
-            document.getElementById('tab-complex').classList.toggle('active', type === 'complex');
-            document.getElementById('form-simple').classList.toggle('hidden', type !== 'simple');
-            document.getElementById('form-complex').classList.toggle('hidden', type !== 'complex');
-            if (type === 'complex') generateComplexInputs();
-            else if (type === 'simple') calcSimple();
-        }
-
-        function calcSimple() {
-            const l = parseFloat(document.getElementById('s-l').value) || 0;
-            const w = parseFloat(document.getElementById('s-w').value) || 0;
-            document.getElementById('c-area').innerText = (l * w).toFixed(2);
-            document.getElementById('c-perim').innerText = ((l + w) * 2).toFixed(2);
-        }
-
-        function saveRoom(type) {
-            const name = document.getElementById('room-name-input').value || 'Без названия';
-            let roomData = { name: name, works: [] };
-
-            if (type === 'simple') {
-                const l = parseFloat(document.getElementById('s-l').value) || 0;
-                const w = parseFloat(document.getElementById('s-w').value) || 0;
-                const h = parseFloat(document.getElementById('s-h').value) || 2.7;
-                roomData.type = 'simple';
-                roomData.area = l*w;
-                roomData.perimeter = (l+w)*2;
-                roomData.height = h;
-                roomData.raw_l = l;
-                roomData.raw_w = w;
-            } else {
-                const area = parseFloat(document.getElementById('c-area').innerText);
-                const perim = parseFloat(document.getElementById('c-perim').innerText);
-                const h = parseFloat(document.getElementById('c-h').value) || 2.7;
-                const points = parseInt(document.getElementById('c-points').value) || 6;
-                const rows = document.querySelectorAll('.side-row');
-                const sides = [];
-                const dirs = [];
-                rows.forEach(row => {
-                    const val = parseFloat(row.querySelector('.side-input').value) || 0;
-                    const btns = row.querySelectorAll('.dir-btn');
-                    const isLeft = btns[1].classList.contains('active');
-                    sides.push(isLeft ? -val : val);
-                    dirs.push(isLeft ? 1 : 0);
-                });
-                if (area === 0) return tg.showAlert("Заполните размеры сторон!");
-                roomData.type = 'complex';
-                roomData.area = area;
-                roomData.perimeter = perim;
-                roomData.height = h;
-                roomData.points = points;
-                roomData.sides = sides;
-                roomData.dirs = dirs;
-            }
-
-            const proj = projects[currentProjectIndex];
-            if (editingWorkRoomIndex === -1) {
-                // Новое помещение
-                proj.rooms.push(roomData);
-            } else {
-                // Редактируем существующее: сохраняем старые работы
-                const oldWorks = proj.rooms[editingWorkRoomIndex].works || [];
-                roomData.works = oldWorks;
-                proj.rooms[editingWorkRoomIndex] = roomData;
-            }
-
-            saveToLocal();
-            backToEstimate();
         }
 
         function generateComplexInputs() {
@@ -885,6 +966,7 @@
                 document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры</div>';
                 document.getElementById('c-area').innerText = "0.00";
                 document.getElementById('c-perim').innerText = "0.00";
+                document.getElementById('c-wall-area').innerText = "0.00";
                 return;
             }
             let pts = [{x: 0, y: 0}], currentDir = 0, cx = 0, cy = 0;
@@ -928,14 +1010,23 @@
                 perim += Math.abs(sides[i]) || 0;
             }
             area = Math.abs(area / 2);
+
+            const hHeight = parseFloat(document.getElementById('c-h').value) || 0;
+            let wallArea = perim * hHeight;
+            let openingsArea = tempOpenings.reduce((sum, op) => sum + op.area, 0);
+            let finalWallArea = wallArea - openingsArea;
+            if (finalWallArea < 0) finalWallArea = 0;
+
             document.getElementById('c-area').innerText = area.toFixed(2);
             document.getElementById('c-perim').innerText = perim.toFixed(2);
+            document.getElementById('c-wall-area').innerText = finalWallArea.toFixed(2);
         }
 
+        // ВАЖНО: Теперь данные сохраняются под постоянным ключом
         function saveToLocal() {
-            localStorage.setItem('smeta_projects_v10', JSON.stringify(projects));
-            localStorage.setItem('smeta_catalog_v5', JSON.stringify(catalog));
-            localStorage.setItem('smeta_materials_v3', JSON.stringify(materials));
+            localStorage.setItem('smeta_projects_final', JSON.stringify(projects));
+            localStorage.setItem('smeta_catalog_final', JSON.stringify(catalog));
+            localStorage.setItem('smeta_materials_final', JSON.stringify(materials));
         }
 
         showMain();
