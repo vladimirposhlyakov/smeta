@@ -7,13 +7,11 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --tg-theme-bg-color: #f4f4f5;
-            --tg-theme-text-color: #000000;
             --main-orange: #d35400;
         }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0; padding: 0; background-color: var(--tg-theme-bg-color); color: #000000; padding-bottom: 70px;
+            margin: 0; padding: 0; background-color: #f4f4f5; color: #000000; padding-bottom: 70px;
         }
         .header {
             background-color: var(--main-orange); color: #ffffff; padding: 15px; text-align: center; font-size: 18px; font-weight: bold; position: sticky; top: 0; z-index: 100;
@@ -22,29 +20,17 @@
         .back-btn { background: none; border: none; color: #ffffff; font-size: 24px; position: absolute; left: 15px; cursor: pointer; }
         .container { padding: 15px; }
         
-        .btn {
-            background-color: var(--main-orange); color: #ffffff; border: none; padding: 15px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;
-        }
+        .btn { background-color: var(--main-orange); color: #ffffff; border: none; padding: 15px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
         .btn-dark { background-color: #333333; }
         .btn-green { background-color: #27ae60; }
         .btn-blue { background-color: #3498db; }
         
-        .card { 
-            background: #ffffff !important; 
-            color: #000000 !important; 
-            border-radius: 10px; 
-            padding: 15px; 
-            margin-bottom: 15px; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
-        }
+        .card { background: #ffffff !important; color: #000000 !important; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .card h3 { color: #000000 !important; margin-top: 0; }
         
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 12px; color: #666666 !important; margin-bottom: 5px; }
-        .form-group input, .form-group select { 
-            width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px; box-sizing: border-box; 
-            background: #fafafa !important; color: #000000 !important; 
-        }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 16px; box-sizing: border-box; background: #fafafa !important; color: #000000 !important; }
         
         .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0e0e0; color: #000000 !important; }
         .item-row:last-child { border-bottom: none; }
@@ -62,14 +48,15 @@
         .dir-btn.active { background: var(--main-orange) !important; color: #ffffff !important; }
         .side-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #000000 !important;}
 
-        .catalog-item { padding: 12px; border-bottom: 1px solid #e0e0e0; cursor: pointer; }
+        .catalog-item { padding: 12px; border-bottom: 1px solid #e0e0e0; cursor: pointer; display: flex; gap: 10px; align-items: center; }
         .catalog-item:hover { background: #f9f9f9; }
         .catalog-item:last-child { border-bottom: none; }
         .catalog-title { font-weight: bold; font-size: 15px; color: #000000 !important; }
         .catalog-desc { font-size: 12px; color: #666666 !important; margin-top: 3px; }
+        .catalog-img { width: 40px; height: 40px; border-radius: 5px; object-fit: cover; background: #eee; }
         
         .main-tabs { display: flex; background: #ffffff !important; border-bottom: 1px solid #e0e0e0; }
-        .main-tab { flex: 1; text-align: center; padding: 12px; font-weight: bold; color: #666666 !important; cursor: pointer; border-bottom: 2px solid transparent; }
+        .main-tab { flex: 1; text-align: center; padding: 12px; font-weight: bold; color: #666666 !important; cursor: pointer; border-bottom: 2px solid transparent; font-size: 14px;}
         .main-tab.active { color: var(--main-orange) !important; border-bottom-color: var(--main-orange); }
     </style>
 </head>
@@ -80,7 +67,8 @@
             <div class="header"><div class="header-content">Сметчик</div></div>
             <div class="main-tabs">
                 <div class="main-tab active" id="tab-main-projects" onclick="switchMainTab('projects')">Проекты</div>
-                <div class="main-tab" id="tab-main-catalog" onclick="switchMainTab('catalog')">Справочник</div>
+                <div class="main-tab" id="tab-main-catalog" onclick="switchMainTab('catalog')">Работы</div>
+                <div class="main-tab" id="tab-main-materials" onclick="switchMainTab('materials')">Материалы</div>
             </div>
             
             <div class="container">
@@ -91,7 +79,12 @@
                 
                 <div id="main-catalog-view" class="hidden">
                     <div id="catalog-list"></div>
-                    <button class="btn btn-dark" onclick="showAddCatalogItem()">+ Добавить работу в справочник</button>
+                    <button class="btn btn-dark" onclick="showAddCatalogItem()">+ Добавить работу</button>
+                </div>
+
+                <div id="main-materials-view" class="hidden">
+                    <div id="materials-list"></div>
+                    <button class="btn btn-dark" onclick="showAddMaterialItem()">+ Добавить материал</button>
                 </div>
             </div>
         </div>
@@ -135,6 +128,29 @@
             </div>
         </div>
 
+        <div id="screen-add-material" class="hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Новый материал</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group"><label>Название материала</label><input type="text" id="mat-name" placeholder="Например, Светильник GX53"></div>
+                    <div class="form-group">
+                        <label>Ссылка на картинку (необязательно)</label>
+                        <input type="text" id="mat-img" placeholder="https://...">
+                    </div>
+                    <div class="form-group">
+                        <label>Единица измерения</label>
+                        <select id="mat-unit">
+                            <option value="шт.">шт. (штуки)</option>
+                            <option value="м">м (метры)</option>
+                            <option value="м²">м² (квадратные метры)</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="mat-price" placeholder="0"></div>
+                    <button class="btn btn-dark" onclick="saveMaterialItem()">Сохранить материал</button>
+                </div>
+            </div>
+        </div>
+
         <div id="screen-room" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
             <div style="background: #ffffff !important; color: #000000 !important; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold;">
@@ -170,27 +186,39 @@
             <div class="container">
                 <div id="room-status-box"></div>
 
+                <!-- Выбор работы -->
                 <div id="catalog-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
                     <h3>Выберите работу</h3>
                     <div id="catalog-picker-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
-                    <button class="btn btn-dark" onclick="closeCatalogPicker()">Отмена</button>
+                    <button class="btn btn-dark" onclick="closePicker('catalog')">Отмена</button>
+                </div>
+
+                <!-- Выбор материала -->
+                <div id="material-picker" class="card hidden" style="border: 2px solid var(--main-orange);">
+                    <h3>Выберите материал</h3>
+                    <div id="material-picker-list" style="max-height: 200px; overflow-y: auto; margin-bottom: 15px;"></div>
+                    <button class="btn btn-dark" onclick="closePicker('material')">Отмена</button>
                 </div>
 
                 <div class="card" id="add-work-card">
-                    <h3>Добавить работу</h3>
-                    <button class="btn btn-blue" onclick="openCatalogPicker()" style="margin-bottom: 10px; margin-top: 0;">Выбрать из справочника</button>
+                    <h3>Добавить в смету</h3>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <button class="btn btn-blue" style="margin-top:0;" onclick="openPicker('catalog')">Работа</button>
+                        <button class="btn btn-blue" style="margin-top:0; background-color: #8e44ad;" onclick="openPicker('material')">Материал</button>
+                    </div>
+                    
                     <div style="text-align: center; color: #999; margin-bottom: 10px; font-size: 12px;">— ИЛИ ВВЕДИТЕ ВРУЧНУЮ —</div>
                     
-                    <div class="form-group"><label>Название работы</label><input type="text" id="work-name" placeholder="Полотно ПВХ"></div>
+                    <div class="form-group"><label>Название</label><input type="text" id="work-name" placeholder="Название..."></div>
                     <div style="display: flex; gap: 10px;">
                         <div class="form-group" style="flex: 1;"><label>Цена (₽)</label><input type="number" id="work-price"></div>
-                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="work-qty" placeholder="Пусто = авто"></div>
+                        <div class="form-group" style="flex: 1;"><label>Кол-во</label><input type="number" id="work-qty" placeholder="Ввести вручную"></div>
                     </div>
-                    <button class="btn" onclick="addWorkManual()">Добавить в смету</button>
+                    <button class="btn" onclick="addWorkManual()">Добавить вручную</button>
                 </div>
 
                 <div class="card">
-                    <h3>Список работ</h3>
+                    <h3>Список</h3>
                     <div id="works-list"></div>
                     <div class="total-row"><span>ИТОГО:</span><span id="total-sum">0.00 ₽</span></div>
                 </div>
@@ -202,8 +230,9 @@
         const tg = window.Telegram.WebApp;
         if (tg) tg.expand();
 
-        let projects = JSON.parse(localStorage.getItem('smeta_projects_v7')) || [];
-        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v2')) || [];
+        let projects = JSON.parse(localStorage.getItem('smeta_projects_v8')) || [];
+        let catalog = JSON.parse(localStorage.getItem('smeta_catalog_v3')) || [];
+        let materials = JSON.parse(localStorage.getItem('smeta_materials_v1')) || [];
         let currentProjectIndex = null;
 
         function showScreen(screenId) {
@@ -215,15 +244,20 @@
             showScreen('screen-main');
             renderProjects();
             renderCatalog();
+            renderMaterials();
         }
 
         function switchMainTab(tab) {
             document.getElementById('tab-main-projects').classList.toggle('active', tab === 'projects');
             document.getElementById('tab-main-catalog').classList.toggle('active', tab === 'catalog');
+            document.getElementById('tab-main-materials').classList.toggle('active', tab === 'materials');
+            
             document.getElementById('main-projects-view').classList.toggle('hidden', tab !== 'projects');
             document.getElementById('main-catalog-view').classList.toggle('hidden', tab !== 'catalog');
+            document.getElementById('main-materials-view').classList.toggle('hidden', tab !== 'materials');
         }
 
+        // --- ПРОЕКТЫ ---
         function showAddProject() {
             document.getElementById('proj-name').value = '';
             document.getElementById('proj-address').value = '';
@@ -244,7 +278,8 @@
         function openProject(index) {
             currentProjectIndex = index;
             showScreen('screen-estimate');
-            document.getElementById('catalog-picker').classList.add('hidden');
+            closePicker('catalog');
+            closePicker('material');
             document.getElementById('add-work-card').classList.remove('hidden');
             renderEstimate();
         }
@@ -269,9 +304,10 @@
                     </div>
                 `;
             });
-            if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов. Создайте первый!</div>';
+            if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов.</div>';
         }
 
+        // --- РАБОТЫ ---
         function showAddCatalogItem() {
             document.getElementById('cat-name').value = '';
             document.getElementById('cat-price').value = '';
@@ -283,9 +319,7 @@
             const price = parseFloat(document.getElementById('cat-price').value) || 0;
             const unit = document.getElementById('cat-unit').value;
             const qtySource = document.getElementById('cat-qty-source').value;
-
-            if (!name) return tg.showAlert("Введите название работы!");
-
+            if (!name) return tg.showAlert("Введите название!");
             catalog.push({ name, price, unit, qtySource });
             saveToLocal();
             showMain();
@@ -304,22 +338,68 @@
                                 <div class="catalog-title">${item.name}</div>
                                 <div class="catalog-desc">${item.price} ₽ / ${item.unit} • Кол-во: ${srcText}</div>
                             </div>
-                            <button onclick="deleteCatalogItem(${index})" style="background: none; border: none; color: #e74c3c; font-size: 20px;">✕</button>
+                            <button onclick="deleteItem('catalog', ${index})" style="background: none; border: none; color: #e74c3c; font-size: 20px;">✕</button>
                         </div>
                     </div>
                 `;
             });
-            if(catalog.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Справочник пуст.</div>';
+            if(catalog.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Список работ пуст.</div>';
         }
 
-        function deleteCatalogItem(index) {
-            if(confirm("Удалить эту работу из справочника?")) {
-                catalog.splice(index, 1);
+        // --- МАТЕРИАЛЫ ---
+        function showAddMaterialItem() {
+            document.getElementById('mat-name').value = '';
+            document.getElementById('mat-price').value = '';
+            document.getElementById('mat-img').value = '';
+            showScreen('screen-add-material');
+        }
+
+        function saveMaterialItem() {
+            const name = document.getElementById('mat-name').value;
+            const price = parseFloat(document.getElementById('mat-price').value) || 0;
+            const unit = document.getElementById('mat-unit').value;
+            const img = document.getElementById('mat-img').value;
+            if (!name) return tg.showAlert("Введите название!");
+            materials.push({ name, price, unit, img });
+            saveToLocal();
+            showMain();
+            switchMainTab('materials');
+        }
+
+        function renderMaterials() {
+            const list = document.getElementById('materials-list');
+            list.innerHTML = '';
+            materials.forEach((item, index) => {
+                let imgHtml = item.img ? `<img src="${item.img}" class="catalog-img" onerror="this.style.display='none'">` : `<div class="catalog-img"></div>`;
+                list.innerHTML += `
+                    <div class="card" style="padding: 10px 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                ${imgHtml}
+                                <div>
+                                    <div class="catalog-title">${item.name}</div>
+                                    <div class="catalog-desc">${item.price} ₽ / ${item.unit}</div>
+                                </div>
+                            </div>
+                            <button onclick="deleteItem('materials', ${index})" style="background: none; border: none; color: #e74c3c; font-size: 20px;">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+            if(materials.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Список материалов пуст.</div>';
+        }
+
+        function deleteItem(type, index) {
+            if(confirm("Удалить?")) {
+                if (type === 'catalog') catalog.splice(index, 1);
+                else materials.splice(index, 1);
                 saveToLocal();
-                renderCatalog();
+                showMain();
+                switchMainTab(type === 'catalog' ? 'catalog' : 'materials');
             }
         }
 
+        // --- СМЕТА И ВЫБОР ---
         function renderEstimate() {
             const proj = projects[currentProjectIndex];
             const box = document.getElementById('room-status-box');
@@ -343,52 +423,55 @@
             renderWorks();
         }
 
-        function openCatalogPicker() {
-            if(!projects[currentProjectIndex].room) {
-                return tg.showAlert("Сначала введите размеры помещения!");
-            }
-            if(catalog.length === 0) {
-                return tg.showAlert("Справочник пуст. Добавьте работы на главном экране.");
+        function openPicker(type) {
+            if(!projects[currentProjectIndex].room && type === 'catalog') {
+                return tg.showAlert("Сначала введите размеры помещения для авторасчета!");
             }
 
-            const list = document.getElementById('catalog-picker-list');
+            const listId = type === 'catalog' ? 'catalog-picker-list' : 'material-picker-list';
+            const list = document.getElementById(listId);
+            const data = type === 'catalog' ? catalog : materials;
+            
+            if(data.length === 0) return tg.showAlert("Список пуст! Добавьте элементы на главном экране.");
+
             list.innerHTML = '';
-            catalog.forEach((item, index) => {
-                let calcQty = 0;
-                if (item.qtySource === 'area') calcQty = projects[currentProjectIndex].room.area;
-                else if (item.qtySource === 'perimeter') calcQty = projects[currentProjectIndex].room.perimeter;
-                else calcQty = 0;
-
-                let qtyLabel = calcQty > 0 ? `<span style="color:var(--main-orange); font-weight:bold;">${calcQty.toFixed(2)} ${item.unit}</span>` : `<span style="color:#999;">Ввести вручную</span>`;
-
+            data.forEach((item, index) => {
+                let imgHtml = (item.img) ? `<img src="${item.img}" class="catalog-img" onerror="this.style.display='none'">` : '';
                 list.innerHTML += `
-                    <div class="catalog-item" onclick="addFromCatalog(${index})">
-                        <div style="display:flex; justify-content:space-between;">
-                            <div class="catalog-title">${item.name}</div>
-                            <div style="font-weight:bold; color:#333;">${item.price} ₽</div>
+                    <div class="catalog-item" onclick="addFromPicker('${type}', ${index})">
+                        ${imgHtml}
+                        <div style="flex:1;">
+                            <div style="display:flex; justify-content:space-between;">
+                                <div class="catalog-title">${item.name}</div>
+                                <div style="font-weight:bold; color:#333;">${item.price} ₽</div>
+                            </div>
+                            <div class="catalog-desc">${item.unit}</div>
                         </div>
-                        <div class="catalog-desc">Кол-во: ${qtyLabel}</div>
                     </div>
                 `;
             });
 
             document.getElementById('add-work-card').classList.add('hidden');
-            document.getElementById('catalog-picker').classList.remove('hidden');
+            document.getElementById(type + '-picker').classList.remove('hidden');
         }
 
-        function closeCatalogPicker() {
-            document.getElementById('catalog-picker').classList.add('hidden');
+        function closePicker(type) {
+            document.getElementById(type + '-picker').classList.add('hidden');
             document.getElementById('add-work-card').classList.remove('hidden');
         }
 
-        function addFromCatalog(catalogIndex) {
-            const item = catalog[catalogIndex];
+        function addFromPicker(type, index) {
+            const data = type === 'catalog' ? catalog : materials;
+            const item = data[index];
             const proj = projects[currentProjectIndex];
             
             let qty = 0;
-            if (item.qtySource === 'area') qty = proj.room.area;
-            else if (item.qtySource === 'perimeter') qty = proj.room.perimeter;
-            else {
+            if (type === 'catalog' && item.qtySource === 'area') {
+                qty = proj.room.area;
+            } else if (type === 'catalog' && item.qtySource === 'perimeter') {
+                qty = proj.room.perimeter;
+            } else {
+                // Для материалов или ручного ввода работ спрашиваем
                 const input = prompt(`Введите количество для "${item.name}" (${item.unit}):`, "1");
                 if (input === null) return;
                 qty = parseFloat(input) || 0;
@@ -396,7 +479,7 @@
 
             proj.works.push({ name: item.name, price: item.price, qty: qty });
             saveToLocal();
-            closeCatalogPicker();
+            closePicker(type);
             renderWorks();
         }
 
@@ -405,10 +488,10 @@
             const price = parseFloat(document.getElementById('work-price').value) || 0;
             let qty = parseFloat(document.getElementById('work-qty').value) || 0;
 
-            if (!name) return tg.showAlert("Введите название работы!");
+            if (!name) return tg.showAlert("Введите название!");
 
             if (qty === 0 && projects[currentProjectIndex].room) {
-                const ans = confirm("Вы не ввели количество. Подставить площадь помещения (" + projects[currentProjectIndex].room.area.toFixed(2) + " м²)?");
+                const ans = confirm("Вы не ввели количество. Подставить площадь помещения?");
                 if (ans) qty = projects[currentProjectIndex].room.area;
             }
 
@@ -444,7 +527,7 @@
                 `;
             });
 
-            if (proj.works.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пока нет работ</div>';
+            if (proj.works.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Пусто</div>';
             document.getElementById('total-sum').innerText = total.toFixed(2) + ' ₽';
         }
 
@@ -454,6 +537,7 @@
             renderWorks();
         }
 
+        // --- ПОМЕЩЕНИЕ ---
         function backToEstimate() {
             showScreen('screen-estimate');
             renderEstimate();
@@ -514,10 +598,8 @@
                 const h = parseFloat(document.getElementById('c-h').value) || 2.7;
                 const points = parseInt(document.getElementById('c-points').value) || 6;
                 const rows = document.querySelectorAll('.side-row');
-                
                 const sides = [];
                 const dirs = [];
-                
                 rows.forEach(row => {
                     const val = parseFloat(row.querySelector('.side-input').value) || 0;
                     const btns = row.querySelectorAll('.dir-btn');
@@ -525,12 +607,10 @@
                     sides.push(isLeft ? -val : val);
                     dirs.push(isLeft ? 1 : 0);
                 });
-
                 if (area === 0) return tg.showAlert("Заполните размеры сторон!");
                 projects[currentProjectIndex].room = { type: 'complex', area: area, perimeter: perim, height: h, points: points, sides: sides, dirs: dirs };
             }
             saveToLocal();
-            tg.showAlert("Размеры сохранены!");
             backToEstimate();
         }
 
@@ -539,36 +619,31 @@
             const container = document.getElementById('complex-sides');
             container.innerHTML = '';
             const alphabet = "ABCDEFGHIJKL";
-            
             for (let i = 0; i < count; i++) {
                 let next = (i + 1) % count;
                 let isPositive = i < Math.ceil(count / 2); 
-                
                 container.innerHTML += `
                     <div class="side-row">
                         <label style="width: 50px; font-size: 14px; color: #666;">${alphabet[i]}-${alphabet[next]}</label>
                         <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" style="flex: 1;">
                         <div style="display:flex; flex-direction:column; gap:2px;">
-                            <button class="dir-btn ${isPositive ? 'active' : ''}" title="Вправо/Вниз">➡️</button>
-                            <button class="dir-btn ${!isPositive ? 'active' : ''}" title="Влево/Вверх">⬅️</button>
+                            <button class="dir-btn ${isPositive ? 'active' : ''}">➡️</button>
+                            <button class="dir-btn ${!isPositive ? 'active' : ''}">⬅️</button>
                         </div>
                     </div>
                 `;
             }
-            
             document.querySelectorAll('.side-row').forEach(row => {
                 const btns = row.querySelectorAll('.dir-btn');
                 btns[0].onclick = function() { btns[0].classList.add('active'); btns[1].classList.remove('active'); drawComplex(); };
                 btns[1].onclick = function() { btns[1].classList.add('active'); btns[0].classList.remove('active'); drawComplex(); };
             });
-
             drawComplex();
         }
 
         function drawComplex() {
             const count = parseInt(document.getElementById('c-points').value) || 3;
             const rows = document.querySelectorAll('.side-row');
-            
             let sides = [];
             rows.forEach(row => {
                 const val = parseFloat(row.querySelector('.side-input').value) || 0;
@@ -576,18 +651,13 @@
                 const isLeft = btns[1].classList.contains('active');
                 sides.push(isLeft ? -val : val);
             });
-            
             if (sides.every(s => s === 0)) {
-                document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры сторон</div>';
+                document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры</div>';
                 document.getElementById('c-area').innerText = "0.00";
                 document.getElementById('c-perim').innerText = "0.00";
                 return;
             }
-
-            let pts = [{x: 0, y: 0}];
-            let currentDir = 0; 
-            let cx = 0, cy = 0;
-
+            let pts = [{x: 0, y: 0}], currentDir = 0, cx = 0, cy = 0;
             for (let i = 0; i < count; i++) {
                 let len = sides[i] || 0;
                 if (currentDir === 0) cx += len;
@@ -597,60 +667,45 @@
                 pts.push({x: cx, y: cy});
                 currentDir = (currentDir + 1) % 4; 
             }
-
-            const xs = pts.map(p => p.x);
-            const ys = pts.map(p => p.y);
-            const minX = Math.min(...xs), maxX = Math.max(...xs);
-            const minY = Math.min(...ys), maxY = Math.max(...ys);
+            const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
             const w = maxX - minX, h = maxY - minY;
-
             if (w === 0 || h === 0) return;
-
             const svgW = 280, svgH = 220, pad = 30;
             const scale = Math.min((svgW - pad*2) / w, (svgH - pad*2) / h);
-
             const tx = x => pad + (x - minX) * scale;
             const ty = y => pad + (y - minY) * scale;
-
             let svg = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}" style="background:#fff;">`;
             let pathD = pts.map((p, i) => `${i===0?'M':'L'} ${tx(p.x)} ${ty(p.y)}`).join(' ') + ' Z';
             svg += `<path d="${pathD}" fill="#f0f0f0" stroke="#333" stroke-width="2"/>`;
-
             const alphabet = "ABCDEFGHIJKL";
             for (let i = 0; i < count; i++) {
-                const p1 = pts[i];
-                const p2 = pts[i+1];
-                
+                const p1 = pts[i], p2 = pts[i+1];
                 svg += `<circle cx="${tx(p1.x)}" cy="${ty(p1.y)}" r="3" fill="#d35400"/>`;
                 svg += `<text x="${tx(p1.x)}" y="${ty(p1.y)-8}" font-size="12" font-weight="bold" fill="#d35400" text-anchor="middle">${alphabet[i]}</text>`;
-
                 if (Math.abs(sides[i]) > 0) {
-                    const midX = (p1.x + p2.x) / 2;
-                    const midY = (p1.y + p2.y) / 2;
+                    const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
                     const isHorizontal = Math.abs(p1.y - p2.y) < 0.1;
                     svg += `<text x="${tx(midX)}" y="${ty(midY) - (isHorizontal ? 5 : 0)}" font-size="11" fill="#333" text-anchor="middle" transform="${!isHorizontal ? `rotate(-90 ${tx(midX)} ${ty(midY)})` : ''}">${Math.abs(sides[i]).toFixed(2)}</text>`;
                 }
             }
             svg += `</svg>`;
             document.getElementById('drawing-box').innerHTML = svg;
-
-            let area = 0;
-            let perim = 0;
+            let area = 0, perim = 0;
             for (let i = 0; i < count; i++) {
-                const p1 = pts[i];
-                const p2 = pts[i+1] || pts[0];
+                const p1 = pts[i], p2 = pts[i+1] || pts[0];
                 area += (p1.x * p2.y) - (p2.x * p1.y);
                 perim += Math.abs(sides[i]) || 0;
             }
             area = Math.abs(area / 2);
-
             document.getElementById('c-area').innerText = area.toFixed(2);
             document.getElementById('c-perim').innerText = perim.toFixed(2);
         }
 
         function saveToLocal() {
-            localStorage.setItem('smeta_projects_v7', JSON.stringify(projects));
-            localStorage.setItem('smeta_catalog_v2', JSON.stringify(catalog));
+            localStorage.setItem('smeta_projects_v8', JSON.stringify(projects));
+            localStorage.setItem('smeta_catalog_v3', JSON.stringify(catalog));
+            localStorage.setItem('smeta_materials_v1', JSON.stringify(materials));
         }
 
         showMain();
