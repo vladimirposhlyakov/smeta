@@ -1024,13 +1024,14 @@
             const container = document.getElementById('complex-sides');
             container.innerHTML = '';
             const alphabet = "ABCDEFGHIJKL";
+            
             for (let i = 0; i < count; i++) {
                 let next = (i + 1) % count;
                 let isPositive = i < Math.ceil(count / 2); 
                 container.innerHTML += `
                     <div class="side-row">
                         <label style="width: 50px; font-size: 14px; color: #666;">${alphabet[i]}-${alphabet[next]}</label>
-                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" style="flex: 1;">
+                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" onkeydown="handleEnter(event, ${i}, ${count})" style="flex: 1;">
                         <div style="display:flex; flex-direction:column; gap:2px;">
                             <button class="dir-btn ${isPositive ? 'active' : ''}">➡️</button>
                             <button class="dir-btn ${!isPositive ? 'active' : ''}">⬅️</button>
@@ -1038,12 +1039,28 @@
                     </div>
                 `;
             }
+            
             document.querySelectorAll('.side-row').forEach(row => {
                 const btns = row.querySelectorAll('.dir-btn');
                 btns[0].onclick = function() { btns[0].classList.add('active'); btns[1].classList.remove('active'); drawComplex(); };
                 btns[1].onclick = function() { btns[1].classList.add('active'); btns[0].classList.remove('active'); drawComplex(); };
             });
             drawComplex();
+        }
+
+        // Новая функция для перехода по Enter
+        function handleEnter(event, currentIndex, totalCount) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); // Убираем стандартное поведение
+                const inputs = document.querySelectorAll('.side-input');
+                if (currentIndex < totalCount - 1) {
+                    // Переходим к следующему полю
+                    inputs[currentIndex + 1].focus();
+                } else {
+                    // Если это было последнее поле — просто убираем клавиатуру
+                    inputs[currentIndex].blur();
+                }
+            }
         }
 
         function drawComplex() {
