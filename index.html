@@ -56,7 +56,26 @@
         .room-card { background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; padding: 10px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .opening-row { display: flex; justify-content: space-between; align-items: center; background: #f0f0f0; padding: 10px; border-radius: 5px; margin-bottom: 5px; font-size: 14px;}
         
-        .estimate-text { background: #fff; border: 1px solid #ddd; padding: 15px; border-radius: 8px; font-family: monospace; white-space: pre-wrap; font-size: 13px; line-height: 1.4; margin-bottom: 15px; }
+        /* Стили для красивого документа сметы */
+        .document-view { background: #fff; padding: 20px; border-radius: 8px; color: #000; }
+        .doc-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 15px; }
+        .doc-title { font-size: 22px; font-weight: bold; margin: 0; }
+        .doc-info { font-size: 14px; margin-bottom: 15px; }
+        .doc-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+        .doc-table th { background: #f4f4f4; border: 1px solid #ccc; padding: 8px; text-align: left; }
+        .doc-table td { border: 1px solid #ccc; padding: 8px; }
+        .doc-table .right { text-align: right; }
+        .doc-table .center { text-align: center; }
+        .doc-total { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; padding-top: 10px; border-top: 2px solid #333; }
+        
+        /* Стили для печати (сохранения в PDF) */
+        @media print {
+            body { background: #fff; padding: 0; margin: 0; }
+            .header, .btn, .back-btn { display: none !important; }
+            #app { padding: 0; }
+            .container { padding: 0; }
+            .document-view { padding: 0; box-shadow: none; border: none; }
+        }
     </style>
 </head>
 <body>
@@ -235,16 +254,18 @@
                 </div>
 
                 <!-- Кнопка генерации сметы -->
-                <button class="btn btn-green" style="font-size: 18px; padding: 20px;" onclick="generateEstimateText()">Сформировать смету для клиента</button>
+                <button class="btn btn-green" style="font-size: 18px; padding: 20px;" onclick="generateEstimateDoc()">Сформировать смету (PDF)</button>
             </div>
         </div>
 
-        <!-- Просмотр текста сметы -->
+        <!-- Просмотр документа сметы -->
         <div id="screen-view-estimate" class="hidden">
-            <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Готовая смета</div></div>
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Документ</div></div>
             <div class="container">
-                <div class="estimate-text" id="final-estimate-text"></div>
-                <button class="btn btn-blue" id="copy-btn" onclick="copyEstimate()">Скопировать текст</button>
+                <div class="document-view" id="final-doc-container">
+                    <!-- Сюда вставится HTML таблица -->
+                </div>
+                <button class="btn btn-blue" onclick="window.print()">Сохранить в PDF / Печать</button>
                 <button class="btn btn-dark" onclick="backToEstimate()">Назад к смете</button>
             </div>
         </div>
@@ -837,54 +858,64 @@
             document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
         }
 
-        // --- ГЕНЕРАЦИЯ СМЕТЫ ---
-        function generateEstimateText() {
+        // --- ГЕНЕРАЦИЯ PDF-ДОКУМЕНТА ---
+        function generateEstimateDoc() {
             const proj = projects[currentProjectIndex];
             if (!proj || proj.rooms.length === 0) return tg.showAlert("Нет данных для сметы!");
 
-            let text = `СМЕТА\n`;
-            text += `Объект: ${proj.name}\n`;
-            if(proj.address) text += `Адрес: ${proj.address}\n`;
-            if(proj.client) text += `Заказчик: ${proj.client}\n`;
-            text += `-----------------------------------\n\n`;
+            let html = `
+                <div class="doc-header">
+                    <h1 class="doc-title">СМЕТА</h1>
+                    <div style="font-size: 12px; color: #666; margin-top: 5px;">от ${new Date().toLocaleDateString()}</div>
+                </div>
+                <div class="doc-info">
+                    <b>Объект:</b> ${proj.name}<br>
+                    ${proj.address ? `<b>Адрес:</b> ${proj.address}<br>` : ''}
+                    ${proj.client ? `<b>Заказчик:</b> ${proj.client}` : ''}
+                </div>
+            `;
 
             let grandTotal = 0;
 
             proj.rooms.forEach(room => {
                 if (room.works.length === 0) return;
-                let roomTotal = 0;
-                text += `[ ${room.name || 'Помещение'} ]\n`;
                 
+                html += `<h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">${room.name || 'Помещение'}</h3>`;
+                html += `<table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Наименование</th>
+                            <th class="center" style="width: 60px;">Кол-во</th>
+                            <th class="right" style="width: 80px;">Цена</th>
+                            <th class="right" style="width: 90px;">Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+                let roomTotal = 0;
                 room.works.forEach(w => {
                     const sum = w.price * w.qty;
                     roomTotal += sum;
-                    text += `${w.name}: ${w.qty.toFixed(2)} x ${w.price} = ${sum.toFixed(2)} руб.\n`;
+                    html += `
+                        <tr>
+                            <td>${w.name}</td>
+                            <td class="center">${w.qty.toFixed(2)}</td>
+                            <td class="right">${w.price.toFixed(2)}</td>
+                            <td class="right">${sum.toFixed(2)}</td>
+                        </tr>
+                    `;
                 });
+
+                html += `</tbody></table>`;
+                html += `<div style="text-align: right; font-weight: bold; font-size: 14px; margin-bottom: 15px;">Итого по помещению: ${roomTotal.toFixed(2)} ₽</div>`;
                 
-                text += `Итого по помещению: ${roomTotal.toFixed(2)} руб.\n\n`;
                 grandTotal += roomTotal;
             });
 
-            text += `-----------------------------------\n`;
-            text += `ОБЩАЯ СУММА: ${grandTotal.toFixed(2)} руб.\n`;
+            html += `<div class="doc-total">ОБЩАЯ СУММА: ${grandTotal.toFixed(2)} ₽</div>`;
 
-            document.getElementById('final-estimate-text').innerText = text;
+            document.getElementById('final-doc-container').innerHTML = html;
             showScreen('screen-view-estimate');
-        }
-
-        function copyEstimate() {
-            const text = document.getElementById('final-estimate-text').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const btn = document.getElementById('copy-btn');
-                btn.innerText = "✅ Скопировано!";
-                btn.style.backgroundColor = "#27ae60";
-                setTimeout(() => {
-                    btn.innerText = "Скопировать текст";
-                    btn.style.backgroundColor = "#3498db";
-                }, 2000);
-            }).catch(err => {
-                tg.showAlert("Не удалось скопировать. Выделите текст вручную.");
-            });
         }
 
         // --- ОСТАЛЬНЫЕ ФУНКЦИИ ---
