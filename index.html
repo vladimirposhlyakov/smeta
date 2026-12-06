@@ -38,8 +38,6 @@
         .tab-btn { flex: 1; padding: 10px; border: 1px solid #e0e0e0; background: #ffffff !important; border-radius: 8px; font-weight: bold; color: #333333 !important; text-align: center;}
         .tab-btn.active { background: var(--main-orange) !important; color: #ffffff !important; border-color: var(--main-orange); }
         
-        .room-info-box { background: #fff3e0 !important; border: 1px solid #ffe0b2; color: #000000 !important; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; line-height: 1.5; }
-        
         .dir-btn { background: #eee; border: none; padding: 8px; border-radius: 5px; font-size: 16px; cursor: pointer; color: #666; display: flex; align-items: center; justify-content: center; width: 40px;}
         .dir-btn.active { background: var(--main-orange) !important; color: #ffffff !important; }
         .side-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #000000 !important;}
@@ -56,8 +54,9 @@
         .main-tab.active { color: var(--main-orange) !important; border-bottom-color: var(--main-orange); }
 
         .room-card { background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; padding: 10px 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        
         .opening-row { display: flex; justify-content: space-between; align-items: center; background: #f0f0f0; padding: 10px; border-radius: 5px; margin-bottom: 5px; font-size: 14px;}
+        
+        .estimate-text { background: #fff; border: 1px solid #ddd; padding: 15px; border-radius: 8px; font-family: monospace; white-space: pre-wrap; font-size: 13px; line-height: 1.4; margin-bottom: 15px; }
     </style>
 </head>
 <body>
@@ -109,11 +108,7 @@
                     <div class="form-group"><label>Название работы</label><input type="text" id="cat-name"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
-                        <select id="cat-unit">
-                            <option value="м²">м²</option>
-                            <option value="м.п.">м.п.</option>
-                            <option value="шт.">шт.</option>
-                        </select>
+                        <select id="cat-unit"><option value="м²">м²</option><option value="м.п.">м.п.</option><option value="шт.">шт.</option></select>
                     </div>
                     <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="cat-price"></div>
                     <div class="form-group">
@@ -138,11 +133,7 @@
                     <div class="form-group"><label>Ссылка на картинку (URL)</label><input type="text" id="mat-img"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
-                        <select id="mat-unit">
-                            <option value="шт.">шт.</option>
-                            <option value="м">м</option>
-                            <option value="м²">м²</option>
-                        </select>
+                        <select id="mat-unit"><option value="шт.">шт.</option><option value="м">м</option><option value="м²">м²</option></select>
                     </div>
                     <div class="form-group"><label>Цена за единицу (₽)</label><input type="number" id="mat-price"></div>
                     <button class="btn btn-dark" onclick="saveMaterialItem()">Сохранить</button>
@@ -242,10 +233,23 @@
                         <span id="total-sum" style="color: var(--main-orange);">0.00 ₽</span>
                     </div>
                 </div>
+
+                <!-- Кнопка генерации сметы -->
+                <button class="btn btn-green" style="font-size: 18px; padding: 20px;" onclick="generateEstimateText()">Сформировать смету для клиента</button>
             </div>
         </div>
 
-        <!-- Редактирование позиции сметы -->
+        <!-- Просмотр текста сметы -->
+        <div id="screen-view-estimate" class="hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Готовая смета</div></div>
+            <div class="container">
+                <div class="estimate-text" id="final-estimate-text"></div>
+                <button class="btn btn-blue" id="copy-btn" onclick="copyEstimate()">Скопировать текст</button>
+                <button class="btn btn-dark" onclick="backToEstimate()">Назад к смете</button>
+            </div>
+        </div>
+
+        <!-- Окна редактирования -->
         <div id="screen-edit-work" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Изменить позицию</div></div>
             <div class="container">
@@ -261,7 +265,6 @@
             </div>
         </div>
         
-        <!-- Редактирование работы справочника -->
         <div id="screen-edit-catalog" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить работу</div></div>
             <div class="container">
@@ -269,11 +272,7 @@
                     <div class="form-group"><label>Название работы</label><input type="text" id="edit-cat-name"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
-                        <select id="edit-cat-unit">
-                            <option value="м²">м²</option>
-                            <option value="м.п.">м.п.</option>
-                            <option value="шт.">шт.</option>
-                        </select>
+                        <select id="edit-cat-unit"><option value="м²">м²</option><option value="м.п.">м.п.</option><option value="шт.">шт.</option></select>
                     </div>
                     <div class="form-group"><label>Цена (₽)</label><input type="number" id="edit-cat-price"></div>
                     <div class="form-group">
@@ -291,7 +290,6 @@
             </div>
         </div>
 
-        <!-- Редактирование материала справочника -->
         <div id="screen-edit-material" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить материал</div></div>
             <div class="container">
@@ -300,11 +298,7 @@
                     <div class="form-group"><label>Ссылка на картинку</label><input type="text" id="edit-mat-img"></div>
                     <div class="form-group">
                         <label>Единица измерения</label>
-                        <select id="edit-mat-unit">
-                            <option value="шт.">шт.</option>
-                            <option value="м">м</option>
-                            <option value="м²">м²</option>
-                        </select>
+                        <select id="edit-mat-unit"><option value="шт.">шт.</option><option value="м">м</option><option value="м²">м²</option></select>
                     </div>
                     <div class="form-group"><label>Цена (₽)</label><input type="number" id="edit-mat-price"></div>
                     <button class="btn btn-green" onclick="saveEditedMaterial()">Сохранить</button>
@@ -318,7 +312,6 @@
         const tg = window.Telegram.WebApp;
         if (tg) tg.expand();
 
-        // ВАЖНО: Теперь ключи зафиксированы. Данные не будут сбрасываться!
         let projects = JSON.parse(localStorage.getItem('smeta_projects_final')) || [];
         let catalog = JSON.parse(localStorage.getItem('smeta_catalog_final')) || [];
         let materials = JSON.parse(localStorage.getItem('smeta_materials_final')) || [];
@@ -666,7 +659,6 @@
             if (tempOpenings.length === 0) list.innerHTML = '<div style="color: #999; font-size: 12px;">Проёмов нет</div>';
         }
 
-        // --- МАТЕМАТИКА ПОМЕЩЕНИЯ ---
         function updateRoomMath() {
             const l = parseFloat(document.getElementById('s-l').value) || 0;
             const w = parseFloat(document.getElementById('s-w').value) || 0;
@@ -685,7 +677,6 @@
             document.getElementById('c-wall-area').innerText = finalWallArea.toFixed(2);
         }
 
-        // --- СОХРАНЕНИЕ ПОМЕЩЕНИЯ ---
         function saveRoom() {
             const name = document.getElementById('room-name-input').value || 'Без названия';
             let roomData = { name: name, works: [], openings: tempOpenings };
@@ -844,6 +835,56 @@
 
             if (container.innerHTML === '') container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">В смете пока нет позиций</div>';
             document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
+        }
+
+        // --- ГЕНЕРАЦИЯ СМЕТЫ ---
+        function generateEstimateText() {
+            const proj = projects[currentProjectIndex];
+            if (!proj || proj.rooms.length === 0) return tg.showAlert("Нет данных для сметы!");
+
+            let text = `СМЕТА\n`;
+            text += `Объект: ${proj.name}\n`;
+            if(proj.address) text += `Адрес: ${proj.address}\n`;
+            if(proj.client) text += `Заказчик: ${proj.client}\n`;
+            text += `-----------------------------------\n\n`;
+
+            let grandTotal = 0;
+
+            proj.rooms.forEach(room => {
+                if (room.works.length === 0) return;
+                let roomTotal = 0;
+                text += `[ ${room.name || 'Помещение'} ]\n`;
+                
+                room.works.forEach(w => {
+                    const sum = w.price * w.qty;
+                    roomTotal += sum;
+                    text += `${w.name}: ${w.qty.toFixed(2)} x ${w.price} = ${sum.toFixed(2)} руб.\n`;
+                });
+                
+                text += `Итого по помещению: ${roomTotal.toFixed(2)} руб.\n\n`;
+                grandTotal += roomTotal;
+            });
+
+            text += `-----------------------------------\n`;
+            text += `ОБЩАЯ СУММА: ${grandTotal.toFixed(2)} руб.\n`;
+
+            document.getElementById('final-estimate-text').innerText = text;
+            showScreen('screen-view-estimate');
+        }
+
+        function copyEstimate() {
+            const text = document.getElementById('final-estimate-text').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copy-btn');
+                btn.innerText = "✅ Скопировано!";
+                btn.style.backgroundColor = "#27ae60";
+                setTimeout(() => {
+                    btn.innerText = "Скопировать текст";
+                    btn.style.backgroundColor = "#3498db";
+                }, 2000);
+            }).catch(err => {
+                tg.showAlert("Не удалось скопировать. Выделите текст вручную.");
+            });
         }
 
         // --- ОСТАЛЬНЫЕ ФУНКЦИИ ---
@@ -1022,7 +1063,6 @@
             document.getElementById('c-wall-area').innerText = finalWallArea.toFixed(2);
         }
 
-        // ВАЖНО: Теперь данные сохраняются под постоянным ключом
         function saveToLocal() {
             localStorage.setItem('smeta_projects_final', JSON.stringify(projects));
             localStorage.setItem('smeta_catalog_final', JSON.stringify(catalog));
