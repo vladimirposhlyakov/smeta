@@ -35,8 +35,8 @@
         .hidden { display: none; }
         
         /* Вынесенный чертеж */
-        .drawing-container { width: 100%; height: 200px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
-        .sticky-drawing { position: sticky; top: 60px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: #fff; padding: 5px; border-radius: 8px; }
+        .drawing-container { width: 100%; height: 180px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; transition: all 0.3s ease; }
+        .sticky-drawing { position: sticky; top: 0px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: #fff; padding: 5px; border-radius: 8px; }
         
         .tab-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
         .tab-btn { flex: 1; padding: 10px; border: 1px solid #e0e0e0; background: #ffffff !important; border-radius: 8px; font-weight: bold; color: #333333 !important; text-align: center;}
@@ -1051,7 +1051,7 @@
                 container.innerHTML += `
                     <div class="side-row">
                         <label style="width: 50px; font-size: 14px; color: #666;">${alphabet[i]}-${alphabet[next]}</label>
-                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" onkeydown="handleEnter(event, ${i}, ${count})" style="flex: 1;">
+                        <input type="number" step="0.01" class="side-input" placeholder="м" oninput="drawComplex()" onfocus="scrollToInput(this)" onkeydown="handleEnter(event, ${i}, ${count})" style="flex: 1;">
                         <div style="display:flex; flex-direction:column; gap:2px;">
                             <button class="dir-btn ${isPositive ? 'active' : ''}">➡️</button>
                             <button class="dir-btn ${!isPositive ? 'active' : ''}">⬅️</button>
@@ -1081,6 +1081,11 @@
                     inputs[currentIndex].blur();
                 }
             }
+        }
+        function scrollToInput(inputElement) {
+            setTimeout(() => {
+                inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 300); // Ждем, пока клавиатура выедет
         }
 
         function drawComplex() {
