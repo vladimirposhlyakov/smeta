@@ -36,7 +36,7 @@
         
         /* Вынесенный чертеж */
         .drawing-container { width: 100%; height: 180px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; transition: all 0.3s ease; }
-        .sticky-drawing { position: sticky; top: 0px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: #fff; padding: 5px; border-radius: 8px; }
+        .sticky-drawing { position: fixed; top: 110px; left: 15px; right: 15px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: #fff; padding: 5px; border-radius: 8px; }
         
         .tab-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
         .tab-btn { flex: 1; padding: 10px; border: 1px solid #e0e0e0; background: #ffffff !important; border-radius: 8px; font-weight: bold; color: #333333 !important; text-align: center;}
@@ -191,7 +191,7 @@
                 <div id="form-complex" class="card hidden">
                     <div class="form-group"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
                     <div class="form-group"><label>Высота (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
-                    <div id="complex-sides" style="margin-bottom: 15px;"></div>
+                    <div id="complex-sides" style="margin-bottom: 15px; max-height: 40vh; overflow-y: auto; padding-top: 190px;"></div>
                     <!-- Старый чертеж удален, он теперь наверху -->
                 </div>
 
@@ -994,7 +994,7 @@
     
             const fixedBox = document.getElementById('drawing-box-fixed');
             if (type === 'complex') {
-                fixedBox.style.display = 'flex'; // Показываем вынесенный чертеж
+                fixedBox.style.display = 'block'; // Показываем вынесенный чертеж
                 generateComplexInputs();
             } else {
                 fixedBox.style.display = 'none'; // Прячем для простой формы
@@ -1083,9 +1083,7 @@
             }
         }
         function scrollToInput(inputElement) {
-            setTimeout(() => {
-                inputElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 300); // Ждем, пока клавиатура выедет
+            // Отключено, так как теперь скроллится только блок с полями
         }
 
         function drawComplex() {
