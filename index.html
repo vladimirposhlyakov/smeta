@@ -36,7 +36,7 @@
         
         /* Вынесенный чертеж */
         .drawing-container { width: 100%; height: 180px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; transition: all 0.3s ease; }
-        .sticky-drawing { position: sticky; top: 0px; z-index: 10; box-shadow: 0 4px 6px rgba(0,0,0,0.1); background: #fff; padding: 5px; border-radius: 8px; }
+        .sticky-drawing { display: none; } /* Отключаем прилипание, оно мешает */
         
         .tab-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
         .tab-btn { flex: 1; padding: 10px; border: 1px solid #e0e0e0; background: #ffffff !important; border-radius: 8px; font-weight: bold; color: #333333 !important; text-align: center;}
@@ -168,9 +168,9 @@
             </div>
 
             <!-- ВЫНЕСЕННЫЙ ЧЕРТЕЖ (виден только для сложной формы) -->
-            <div class="drawing-container sticky-drawing" id="drawing-box-fixed" style="display: none; margin: 10px 15px;">
+            <div class="drawing-container" id="drawing-box-fixed" style="display: none; margin: 0 15px 15px 15px;">
                 <div style="color: #999; font-size: 14px;">Введите размеры</div>
-            </div>
+                </div>
 
             <div class="container">
                 <div class="form-group"><label>Название помещения</label><input type="text" id="room-name-input" placeholder="Например, Зал или Кухня"></div>
@@ -191,7 +191,7 @@
                 <div id="form-complex" class="card hidden">
                     <div class="form-group"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
                     <div class="form-group"><label>Высота (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
-                    <div id="complex-sides" style="margin-bottom: 15px; max-height: 40vh; overflow-y: auto; padding-top: 10px;"></div>
+                    <div id="complex-sides" style="margin-bottom: 15px; max-height: 40vh; overflow-y: auto;"></div>
                     <!-- Старый чертеж удален, он теперь наверху -->
                 </div>
 
@@ -1083,7 +1083,13 @@
             }
         }
         function scrollToInput(inputElement) {
-        // Оставляем пустой или удаляем, так как теперь скроллится внутренний блок
+            // Ждем 300мс, пока выедет клавиатура, и плавно прокручиваем
+            setTimeout(() => {
+                // Вычисляем, насколько нужно прокрутить, чтобы поле было чуть выше клавиатуры
+                const yOffset = -150; // Отступ сверху (чтобы чертеж не перекрывал)
+                const y = inputElement.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                window.scrollTo({top: y, behavior: 'smooth'});
+            }, 300);
         }
 
         function drawComplex() {
