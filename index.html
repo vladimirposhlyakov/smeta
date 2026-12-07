@@ -77,6 +77,7 @@
 <body>
 
     <div id="app">
+        <!-- ГЛАВНЫЙ ЭКРАН -->
         <div id="screen-main">
             <div class="header"><div class="header-content">Сметчик</div></div>
             <div class="main-tabs">
@@ -103,7 +104,7 @@
             </div>
         </div>
 
-        <!-- Формы -->
+        <!-- ДОБАВЛЕНИЕ ПРОЕКТА -->
         <div id="screen-add-project" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Проект</div></div>
             <div class="container">
@@ -116,6 +117,7 @@
             </div>
         </div>
 
+        <!-- ДОБАВЛЕНИЕ РАБОТЫ В СПРАВОЧНИК -->
         <div id="screen-add-catalog" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Работа</div></div>
             <div class="container">
@@ -140,6 +142,7 @@
             </div>
         </div>
 
+        <!-- ДОБАВЛЕНИЕ МАТЕРИАЛА В СПРАВОЧНИК -->
         <div id="screen-add-material" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Материал</div></div>
             <div class="container">
@@ -156,7 +159,7 @@
             </div>
         </div>
 
-        <!-- Помещение -->
+        <!-- ЭКРАН ПОМЕЩЕНИЯ -->
         <div id="screen-room" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
             
@@ -218,50 +221,7 @@
             </div>
         </div>
 
-            <!-- ВЫНЕСЕННЫЙ ЧЕРТЕЖ (виден только для сложной формы) -->
-            <div class="drawing-container" id="drawing-box-fixed" style="display: none; margin: 0 15px 15px 15px;">
-                <div style="color: #999; font-size: 14px;">Введите размеры</div>
-                </div>
-
-            <div class="container">
-                <div class="form-group"><label>Название помещения</label><input type="text" id="room-name-input" placeholder="Например, Зал или Кухня"></div>
-                <div class="tab-buttons">
-                    <button class="tab-btn active" id="tab-simple" onclick="switchForm('simple')">Простая</button>
-                    <button class="tab-btn" id="tab-complex" onclick="switchForm('complex')">Сложная</button>
-                </div>
-                
-                <div id="form-simple" class="card">
-                    <h3>Размеры (м)</h3>
-                    <div style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex: 1;"><label>Длина</label><input type="number" id="s-l" oninput="updateRoomMath()"></div>
-                        <div class="form-group" style="flex: 1;"><label>Ширина</label><input type="number" id="s-w" oninput="updateRoomMath()"></div>
-                        <div class="form-group" style="flex: 1;"><label>Высота</label><input type="number" id="s-h" oninput="updateRoomMath()" value="2.7"></div>
-                    </div>
-                </div>
-                
-                <div id="form-complex" class="card hidden">
-                    <div class="form-group"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
-                    <div class="form-group"><label>Высота (м)</label><input type="number" id="c-h" value="2.7" oninput="drawComplex()"></div>
-                    <div id="complex-sides" style="margin-bottom: 15px; max-height: 40vh; overflow-y: auto;"></div>
-                    <!-- Старый чертеж удален, он теперь наверху -->
-                </div>
-
-                <div class="card">
-                    <h3>Проёмы (окна и двери)</h3>
-                    <div id="openings-list"></div>
-                    <div style="display: flex; gap: 10px; margin-top: 10px;">
-                        <input type="text" id="op-name" placeholder="Название" style="flex: 1; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
-                        <input type="number" id="op-w" placeholder="Ш" style="width: 60px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
-                        <input type="number" id="op-h" placeholder="В" style="width: 60px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; box-sizing: border-box;">
-                        <button class="btn btn-dark" style="width: auto; margin: 0; padding: 10px;" onclick="addOpening()">+</button>
-                    </div>
-                </div>
-
-                <button class="btn btn-green" onclick="saveRoom()">Сохранить помещение</button>
-            </div>
-        </div>
-
-        <!-- Смета -->
+        <!-- СМЕТА ОБЪЕКТА -->
         <div id="screen-estimate" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета объекта</div></div>
             <div class="container">
@@ -314,22 +274,20 @@
             </div>
         </div>
 
-        <!-- Просмотр документа сметы -->
+        <!-- ПРОСМОТР ДОКУМЕНТА СМЕТЫ -->
         <div id="screen-view-estimate" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Документ</div></div>
             <div class="container">
                 <div class="info-box" id="pdf-hint" style="display: none;">
                     ⚠️ <b>Если файл не скачался:</b> Нажмите <b>три точки</b> в правом верхнем углу Telegram и выберите <b>«Открыть в браузере»</b>. Там скачивание сработает сразу.
                 </div>
-                <div class="document-view" id="final-doc-container">
-                    <!-- Сюда вставится HTML таблица -->
-                </div>
+                <div class="document-view" id="final-doc-container"></div>
                 <button class="btn btn-blue" onclick="downloadPdf()">Скачать / Сохранить в PDF</button>
                 <button class="btn btn-dark" onclick="backToEstimate()">Назад к смете</button>
             </div>
         </div>
 
-        <!-- Окна редактирования -->
+        <!-- ОКНА РЕДАКТИРОВАНИЯ -->
         <div id="screen-edit-work" class="hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Изменить позицию</div></div>
             <div class="container">
@@ -989,7 +947,6 @@
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            // Показываем, что идет генерация
             const btn = document.querySelector('#screen-view-estimate .btn-blue');
             btn.innerText = "Генерация PDF...";
             btn.disabled = true;
@@ -1048,11 +1005,11 @@
 
             if (type === 'complex') {
                 fixedBox.style.display = 'flex';
-                sidesBox.classList.remove('hidden'); // Показываем список сторон
+                sidesBox.classList.remove('hidden');
                 generateComplexInputs();
             } else {
                 fixedBox.style.display = 'none';
-                sidesBox.classList.add('hidden'); // Прячем список сторон
+                sidesBox.classList.add('hidden');
                 updateRoomMath();
             }
         }
@@ -1123,16 +1080,13 @@
             drawComplex();
         }
 
-        // Новая функция для перехода по Enter
         function handleEnter(event, currentIndex, totalCount) {
             if (event.key === 'Enter') {
                 event.preventDefault(); 
                 const inputs = document.querySelectorAll('.side-input');
                 if (currentIndex < totalCount - 1) {
-                    // Переходим к следующему полю БЕЗ прокрутки экрана
                     inputs[currentIndex + 1].focus({ preventScroll: true });
                 } else {
-                    // Если это было последнее поле — просто убираем клавиатуру
                     inputs[currentIndex].blur();
                 }
             }
