@@ -979,9 +979,16 @@
             document.getElementById('tab-complex').classList.toggle('active', type === 'complex');
             document.getElementById('form-simple').classList.toggle('hidden', type !== 'simple');
             document.getElementById('form-complex').classList.toggle('hidden', type !== 'complex');
-            if (type === 'complex') generateComplexInputs();
-            else if (type === 'simple') updateRoomMath();
-        }
+    
+            const fixedBox = document.getElementById('drawing-box-fixed');
+            if (type === 'complex') {
+                fixedBox.style.display = 'flex'; // Показываем вынесенный чертеж
+                generateComplexInputs();
+            } else {
+                fixedBox.style.display = 'none'; // Прячем для простой формы
+                updateRoomMath();
+            }
+}
 
         function openPicker(type) {
             if(projects[currentProjectIndex].rooms.length === 0) {
@@ -1075,7 +1082,7 @@
                 sides.push(isLeft ? -val : val);
             });
             if (sides.every(s => s === 0)) {
-                document.getElementById('drawing-box').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры</div>';
+                document.getElementById('drawing-box-fixed').innerHTML = '<div style="color: #999; font-size: 14px;">Введите размеры</div>';
                 document.getElementById('c-area').innerText = "0.00";
                 document.getElementById('c-perim').innerText = "0.00";
                 document.getElementById('c-wall-area').innerText = "0.00";
@@ -1114,7 +1121,7 @@
                 }
             }
             svg += `</svg>`;
-            document.getElementById('drawing-box').innerHTML = svg;
+            document.getElementById('drawing-box-fixed').innerHTML = svg;
             let area = 0, perim = 0;
             for (let i = 0; i < count; i++) {
                 const p1 = pts[i], p2 = pts[i+1] || pts[0];
