@@ -92,6 +92,15 @@
                     <button class="btn" onclick="showAddProject()">+ Добавить проект</button>
                 </div>
                 
+                <div style="margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ccc; text-align: center;">
+                    <div style="font-size: 12px; color: #999; margin-bottom: 10px;">РЕЗЕРВНАЯ КОПИЯ</div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-dark" style="flex: 1; font-size: 14px; margin-top: 0;" onclick="exportData()">📤 Экспорт</button>
+                        <button class="btn btn-dark" style="flex: 1; font-size: 14px; margin-top: 0;" onclick="document.getElementById('import-file').click()">📥 Импорт</button>
+                    </div>
+                    <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
+                </div>
+                
                 <div id="main-catalog-view" class="hidden">
                     <div id="catalog-list"></div>
                     <button class="btn btn-dark" onclick="showAddCatalogItem()">+ Добавить работу</button>
@@ -381,6 +390,57 @@
             renderProjects();
             renderCatalog();
             renderMaterials();
+        }
+        
+        // --- ЭКСПОРТ И ИМПОРТ ---
+        function exportData() {
+            const data = {
+                projects: projects,
+                catalog: catalog,
+                materials: materials
+            };
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `smeta_backup_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            tg.showAlert("Файл базы сохранен! Отправьте его себе в Избранное.");
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.projects && data.catalog && data.materials) {
+                        if(confirm("ВНИМАНИЕ! Текущие данные будут заменены данными из файла. Продолжить?")) {
+                            projects = data.projects;
+                            catalog = data.catalog;
+                            materials = data.materials;
+                            saveToLocal();
+                            showMain();
+                            tg.showAlert("База успешно загружена!");
+                        }
+                    } else {
+                        tg.showAlert("Ошибка: неверный формат файла.");
+                    }
+                } catch (err) {
+                    tg.showAlert("Ошибка при чтении файла.");
+                }
+                event.target.value = ''; // Сбрасываем инпут, чтобы можно было загрузить тот же файл снова
+            };
+            reader.readAsText(file);
         }
 
         function switchMainTab(tab) {
