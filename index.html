@@ -97,11 +97,12 @@
                 </div>
                 
                  <div style="margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ccc; text-align: center;">
-                     <div style="font-size: 11px; color: #999; margin-bottom: 10px; text-transform: uppercase;">Резервная копия базы</div>
-                     <div style="display: flex; gap: 10px;">
-                         <button class="btn btn-dark" style="flex: 1; font-size: 14px; margin-top: 0; padding: 10px;" onclick="exportData()">📤 Экспорт</button>
-                         <button class="btn btn-dark" style="flex: 1; font-size: 14px; margin-top: 0; padding: 10px;" onclick="document.getElementById('import-file').click()">📥 Импорт</button>
-                     </div>
+                    <div style="font-size: 11px; color: #999; margin-bottom: 10px; text-transform: uppercase;">Перенос базы данных</div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="exportDataText()">📋 Скопировать</button>
+                        <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="importDataText()">📥 Вставить</button>
+                    </div>
+                </div>
                      <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
                  </div>
                 
@@ -396,55 +397,46 @@
             renderMaterials();
         }
         
-        // --- ЭКСПОРТ И ИМПОРТ ---
-        function exportData() {
+        // --- ПЕРЕНОС БАЗЫ ЧЕРЕЗ ТЕКСТ ---
+        function exportDataText() {
             const data = {
                 projects: projects,
                 catalog: catalog,
                 materials: materials
             };
-            const jsonString = JSON.stringify(data, null, 2);
-            const blob = new Blob([jsonString], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
+            const jsonString = JSON.stringify(data);
+            const base64String = btoa(unescape(encodeURIComponent(jsonString)));
             
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `smeta_backup_${new Date().toISOString().slice(0,10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            tg.showAlert("Файл базы сохранен! Отправьте его себе в Избранное.");
+            navigator.clipboard.writeText(base64String).then(() => {
+                tg.showAlert("База скопирована! Вставьте её в Заметки или Избранное.");
+            }).catch(err => {
+                prompt("Скопируйте этот текст:", base64String);
+            });
         }
 
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
+        function importDataText() {
+            const input = prompt("Вставьте скопированный ранее текст базы:");
+            if (!input) return;
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    
-                    if (data.projects && data.catalog && data.materials) {
-                        if(confirm("ВНИМАНИЕ! Текущие данные будут заменены данными из файла. Продолжить?")) {
-                            projects = data.projects;
-                            catalog = data.catalog;
-                            materials = data.materials;
-                            saveToLocal();
-                            showMain();
-                            tg.showAlert("База успешно загружена!");
-                        }
-                    } else {
-                        tg.showAlert("Ошибка: неверный формат файла.");
+            try {
+                const jsonString = decodeURIComponent(escape(atob(input.trim())));
+                const data = JSON.parse(jsonString);
+                
+                if (data.projects && data.catalog && data.materials) {
+                    if(confirm("ВНИМАНИЕ! Текущие данные будут заменены. Продолжить?")) {
+                        projects = data.projects;
+                        catalog = data.catalog;
+                        materials = data.materials;
+                        saveToLocal();
+                        showMain();
+                        tg.showAlert("База успешно загружена!");
                     }
-                } catch (err) {
-                    tg.showAlert("Ошибка при чтении файла.");
+                } else {
+                    tg.showAlert("Ошибка: неверный формат данных.");
                 }
-                event.target.value = ''; // Сбрасываем инпут, чтобы можно было загрузить тот же файл снова
-            };
-            reader.readAsText(file);
+            } catch (err) {
+                tg.showAlert("Ошибка: текст поврежден или скопирован не полностью.");
+            }
         }
 
         function switchMainTab(tab) {
