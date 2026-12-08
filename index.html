@@ -1081,26 +1081,12 @@
 
             window.scrollTo(0, 0);
 
-            // Используем .outputPdf('blob') чтобы получить файл, но не открывать его
-            html2pdf().set(opt).from(element).outputPdf('blob').then((blob) => {
-                // Создаем ссылку для скачивания файла
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = opt.filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-
+            // Возвращаем классическое сохранение, которое открывает PDF
+            html2pdf().set(opt).from(element).save().then(() => {
                 btn.innerText = "Скачать / Сохранить в PDF";
                 btn.disabled = false;
-                
-                // Показываем уведомление, но НЕ закрываем экран
-                tg.showAlert("PDF сохранен в Загрузки! Можете отправлять клиенту.");
-                
             }).catch(err => {
-                tg.showAlert("Ошибка при создании PDF. Попробуйте еще раз.");
+                tg.showAlert("Ошибка при создании PDF. Попробуйте открыть в браузере.");
                 btn.innerText = "Скачать / Сохранить в PDF";
                 btn.disabled = false;
             });
