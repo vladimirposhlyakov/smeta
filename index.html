@@ -1017,17 +1017,22 @@
         // --- ФУНКЦИЯ СКАЧИВАНИЯ PDF ---
         function downloadPdf() {
             const element = document.getElementById('final-doc-container');
+            
+            // Создаем временный контейнер для генерации, чтобы захватить только документ
             const opt = {
-                margin:       10,
+                margin:       [5, 5, 5, 5], // Отступы по краям (сверху, справа, снизу, слева)
                 filename:     `Смета_${projects[currentProjectIndex].name}.pdf`,
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2 },
+                html2canvas:  { scale: 2, scrollY: 0, useCORS: true },
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
             const btn = document.querySelector('#screen-view-estimate .btn-blue');
             btn.innerText = "Генерация PDF...";
             btn.disabled = true;
+
+            // Принудительно скроллим наверх перед генерацией
+            window.scrollTo(0, 0);
 
             html2pdf().set(opt).from(element).save().then(() => {
                 btn.innerText = "Скачать / Сохранить в PDF";
