@@ -34,9 +34,7 @@
         .total-row { display: flex; justify-content: space-between; font-weight: bold; margin-top: 15px; padding-top: 15px; border-top: 2px dashed #e0e0e0; color: #000000 !important; }
         .hidden { display: none; }
         
-        /* Вынесенный чертеж */
         .drawing-container { width: 100%; height: 180px; background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; transition: all 0.3s ease; }
-        .sticky-drawing { display: none; } /* Отключаем прилипание */
         
         .tab-buttons { display: flex; gap: 10px; margin-bottom: 15px; }
         .tab-btn { flex: 1; padding: 10px; border: 1px solid #e0e0e0; background: #ffffff !important; border-radius: 8px; font-weight: bold; color: #333333 !important; text-align: center;}
@@ -76,9 +74,11 @@
 </head>
 <body>
 
+    <!-- Оборачиваем всё в один контейнер -->
     <div id="app">
-        <!-- ГЛАВНЫЙ ЭКРАН -->
-        <div id="screen-main">
+        
+        <!-- 1. ГЛАВНЫЙ ЭКРАН -->
+        <div id="screen-main" class="app-screen">
             <div class="header"><div class="header-content">Сметчик</div></div>
             <div class="main-tabs">
                 <div class="main-tab active" id="tab-main-projects" onclick="switchMainTab('projects')">Проекты</div>
@@ -104,8 +104,8 @@
             </div>
         </div>
 
-        <!-- ДОБАВЛЕНИЕ ПРОЕКТА -->
-        <div id="screen-add-project" class="hidden">
+        <!-- 2. ДОБАВЛЕНИЕ ПРОЕКТА -->
+        <div id="screen-add-project" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Проект</div></div>
             <div class="container">
                 <div class="card">
@@ -117,8 +117,8 @@
             </div>
         </div>
 
-        <!-- ДОБАВЛЕНИЕ РАБОТЫ В СПРАВОЧНИК -->
-        <div id="screen-add-catalog" class="hidden">
+        <!-- 3. ДОБАВЛЕНИЕ РАБОТЫ -->
+        <div id="screen-add-catalog" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Работа</div></div>
             <div class="container">
                 <div class="card">
@@ -142,8 +142,8 @@
             </div>
         </div>
 
-        <!-- ДОБАВЛЕНИЕ МАТЕРИАЛА В СПРАВОЧНИК -->
-        <div id="screen-add-material" class="hidden">
+        <!-- 4. ДОБАВЛЕНИЕ МАТЕРИАЛА -->
+        <div id="screen-add-material" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Материал</div></div>
             <div class="container">
                 <div class="card">
@@ -159,11 +159,10 @@
             </div>
         </div>
 
-        <!-- ЭКРАН ПОМЕЩЕНИЯ -->
-        <div id="screen-room" class="hidden">
+        <!-- 5. ЭКРАН ПОМЕЩЕНИЯ -->
+        <div id="screen-room" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Помещение</div></div>
             
-            <!-- Плашка с цифрами -->
             <div style="background: #ffffff !important; color: #000000 !important; padding: 10px 15px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; position: sticky; top: 0; z-index: 20;">
                 <span>S пола: <span id="c-area" style="color: var(--main-orange);">0.00</span> м²</span>
                 <span>S стен: <span id="c-wall-area" style="color: var(--main-orange);">0.00</span> м²</span>
@@ -171,7 +170,6 @@
             </div>
 
             <div class="container">
-                <!-- 1. Общие данные -->
                 <div class="card" style="margin-bottom: 10px;">
                     <div class="form-group" style="margin-bottom: 10px;"><label>Название помещения</label><input type="text" id="room-name-input" placeholder="Например, Зал или Кухня"></div>
                     <div class="tab-buttons" style="margin-bottom: 10px;">
@@ -179,7 +177,6 @@
                         <button class="tab-btn" id="tab-complex" onclick="switchForm('complex')">Сложная</button>
                     </div>
                     
-                    <!-- Поля для простой формы -->
                     <div id="form-simple">
                         <div style="display: flex; gap: 10px;">
                             <div class="form-group" style="flex: 1;"><label>Длина</label><input type="number" id="s-l" oninput="updateRoomMath()"></div>
@@ -188,7 +185,6 @@
                         </div>
                     </div>
 
-                    <!-- Поля для сложной формы -->
                     <div id="form-complex" class="hidden">
                         <div style="display: flex; gap: 10px;">
                             <div class="form-group" style="flex: 1;"><label>Количество углов</label><input type="number" id="c-points" min="3" max="12" value="6" oninput="generateComplexInputs()"></div>
@@ -197,15 +193,12 @@
                     </div>
                 </div>
 
-                <!-- 2. ЧЕРТЕЖ -->
                 <div class="drawing-container" id="drawing-box-fixed" style="display: none; margin-bottom: 10px;">
                     <div style="color: #999; font-size: 14px;">Введите размеры</div>
                 </div>
 
-                <!-- 3. Стороны (Скроллируемый блок) -->
                 <div id="complex-sides" class="card hidden" style="max-height: 35vh; overflow-y: auto; padding: 15px;"></div>
 
-                <!-- 4. Проёмы -->
                 <div class="card">
                     <h3>Проёмы (окна и двери)</h3>
                     <div id="openings-list"></div>
@@ -221,8 +214,8 @@
             </div>
         </div>
 
-        <!-- СМЕТА ОБЪЕКТА -->
-        <div id="screen-estimate" class="hidden">
+        <!-- 6. СМЕТА ОБЪЕКТА -->
+        <div id="screen-estimate" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Смета объекта</div></div>
             <div class="container">
                 <div class="card">
@@ -274,8 +267,8 @@
             </div>
         </div>
 
-        <!-- ПРОСМОТР ДОКУМЕНТА СМЕТЫ -->
-        <div id="screen-view-estimate" class="hidden">
+        <!-- 7. ПРОСМОТР ДОКУМЕНТА -->
+        <div id="screen-view-estimate" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Документ</div></div>
             <div class="container">
                 <div class="info-box" id="pdf-hint" style="display: none;">
@@ -287,8 +280,8 @@
             </div>
         </div>
 
-        <!-- ОКНА РЕДАКТИРОВАНИЯ -->
-        <div id="screen-edit-work" class="hidden">
+        <!-- 8. РЕДАКТИРОВАНИЕ ПОЗИЦИИ -->
+        <div id="screen-edit-work" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="backToEstimate()">←</button>Изменить позицию</div></div>
             <div class="container">
                 <div class="card">
@@ -303,7 +296,8 @@
             </div>
         </div>
         
-        <div id="screen-edit-catalog" class="hidden">
+        <!-- 9. РЕДАКТИРОВАНИЕ РАБОТЫ -->
+        <div id="screen-edit-catalog" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить работу</div></div>
             <div class="container">
                 <div class="card">
@@ -328,7 +322,8 @@
             </div>
         </div>
 
-        <div id="screen-edit-material" class="hidden">
+        <!-- 10. РЕДАКТИРОВАНИЕ МАТЕРИАЛА -->
+        <div id="screen-edit-material" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Изменить материал</div></div>
             <div class="container">
                 <div class="card">
@@ -361,9 +356,11 @@
         let editingMaterialIndex = null;
         let tempOpenings = [];
 
+        // Ищем все экраны по классу app-screen и скрываем их
         function showScreen(screenId) {
-            document.querySelectorAll('#app > div').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.app-screen').forEach(el => el.classList.add('hidden'));
             document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo(0, 0); // Прокрутка вверх при смене экрана
         }
 
         function showMain() {
@@ -400,11 +397,11 @@
 
         function openProject(index) {
             currentProjectIndex = index;
-            showScreen('screen-estimate');
             closePicker('catalog');
             closePicker('material');
             document.getElementById('add-work-card').classList.remove('hidden');
             renderEstimate();
+            showScreen('screen-estimate');
         }
 
         function renderProjects() {
@@ -622,8 +619,8 @@
             tempOpenings = [];
             renderOpenings();
             editingWorkRoomIndex = -1; 
-            showScreen('screen-room');
             switchForm('simple');
+            showScreen('screen-room');
         }
 
         function openRoomScreen(index) {
@@ -932,11 +929,11 @@
             html += `<div class="doc-total">ОБЩАЯ СУММА: ${grandTotal.toFixed(2)} ₽</div>`;
 
             document.getElementById('final-doc-container').innerHTML = html;
-            document.getElementById('pdf-hint').style.display = 'block'; // Показываем подсказку
+            document.getElementById('pdf-hint').style.display = 'block';
             showScreen('screen-view-estimate');
         }
 
-        // --- ФУНКЦИЯ СКАЧИВАНИЯ PDF (ВМЕСТО ПЕЧАТИ) ---
+        // --- ФУНКЦИЯ СКАЧИВАНИЯ PDF ---
         function downloadPdf() {
             const element = document.getElementById('final-doc-container');
             const opt = {
