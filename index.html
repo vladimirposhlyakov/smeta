@@ -648,7 +648,10 @@
                                 <b>${room.name || 'Без названия'}</b><br>
                                 <span style="font-size: 12px; color: #666;">S пола: ${room.area.toFixed(2)} м² | S стен: ${room.wallArea ? room.wallArea.toFixed(2) : '?'} м²</span>
                             </div>
-                            <button class="btn btn-dark" style="width: auto; padding: 5px 10px; font-size: 12px; margin: 0;" onclick="openRoomScreen(${index})">Ред.</button>
+                            <div style="display: flex; gap: 5px;">
+                                <button class="btn btn-dark" style="width: auto; padding: 5px 10px; font-size: 12px; margin: 0;" onclick="openRoomScreen(${index})">Ред.</button>
+                                <button class="btn btn-red" style="width: auto; padding: 5px 10px; font-size: 12px; margin: 0; background-color: #e74c3c;" onclick="event.stopPropagation(); deleteRoom(${index})">🗑</button>
+                            </div>
                         </div>
                     `;
                 });
@@ -673,6 +676,14 @@
             editingWorkRoomIndex = -1; 
             switchForm('simple');
             showScreen('screen-room');
+        }
+        
+        function deleteRoom(index) {
+            if(confirm("Удалить это помещение из сметы? Все работы в нем тоже удалятся.")) {
+                projects[currentProjectIndex].rooms.splice(index, 1);
+                saveToLocal();
+                renderEstimate();
+            }
         }
 
         function openRoomScreen(index) {
