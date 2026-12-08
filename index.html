@@ -1067,9 +1067,8 @@
         function downloadPdf() {
             const element = document.getElementById('final-doc-container');
             
-            // Создаем временный контейнер для генерации, чтобы захватить только документ
             const opt = {
-                margin:       [5, 5, 5, 5], // Отступы по краям (сверху, справа, снизу, слева)
+                margin:       [5, 5, 5, 5],
                 filename:     `Смета_${projects[currentProjectIndex].name}.pdf`,
                 image:        { type: 'jpeg', quality: 0.98 },
                 html2canvas:  { scale: 2, scrollY: 0, useCORS: true },
@@ -1080,14 +1079,28 @@
             btn.innerText = "Генерация PDF...";
             btn.disabled = true;
 
-            // Принудительно скроллим наверх перед генерацией
             window.scrollTo(0, 0);
 
-            html2pdf().set(opt).from(element).save().then(() => {
+            // Используем .outputPdf('blob') чтобы получить файл, но не открывать его
+            html2pdf().set(opt).from(element).outputPdf('blob').then((blob) => {
+                // Создаем ссылку для скачивания файла
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = opt.filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
                 btn.innerText = "Скачать / Сохранить в PDF";
                 btn.disabled = false;
+                
+                // Показываем уведомление, но НЕ закрываем экран
+                tg.showAlert("PDF сохранен в Загрузки! Можете отправлять клиенту.");
+                
             }).catch(err => {
-                tg.showAlert("Ошибка при создании PDF. Попробуйте открыть в браузере.");
+                tg.showAlert("Ошибка при создании PDF. Попробуйте еще раз.");
                 btn.innerText = "Скачать / Сохранить в PDF";
                 btn.disabled = false;
             });
