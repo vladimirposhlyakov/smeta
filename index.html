@@ -86,15 +86,10 @@
                 <div class="main-tab" id="tab-main-materials" onclick="switchMainTab('materials')">Материалы</div>
             </div>
             
-            <!-- Блок резервного копирования (виден только на главном экране) -->
-                <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
-            </div>
-            
             <div class="container">
                 <div id="main-projects-view">
                     <div id="projects-list"></div>
                     <button class="btn" onclick="showAddProject()">+ Добавить проект</button>
-                </div>
                 
                  <div style="margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ccc; text-align: center;">
                     <div style="font-size: 11px; color: #999; margin-bottom: 10px; text-transform: uppercase;">Перенос базы данных</div>
@@ -103,8 +98,6 @@
                         <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="importDataText()">📥 Вставить</button>
                     </div>
                 </div>
-                     <input type="file" id="import-file" accept=".json" style="display: none;" onchange="importData(event)">
-                 </div>
                 
                 <div id="main-catalog-view" class="hidden">
                     <div id="catalog-list"></div>
