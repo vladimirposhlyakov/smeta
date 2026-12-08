@@ -811,8 +811,6 @@
                 roomData.sides = sides;
                 roomData.dirs = dirs;
                 
-                // СОХРАНЯЕМ КАРТИНКУ ЧЕРТЕЖА
-                roomData.svg = document.getElementById('drawing-box-fixed').innerHTML;
             }
 
             const proj = projects[currentProjectIndex];
@@ -926,6 +924,55 @@
             if (container.innerHTML === '') container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">В смете пока нет позиций</div>';
             document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
         }
+        
+        // Функция для генерации SVG-картинки на основе сохраненных данных (для PDF)
+        function generateSvgForPdf(room) {
+            const count = room.sides.length;
+            const sides = room.sides;
+            const dirs = room.dirs;
+
+            let pts = [{x: 0, y: 0}];
+            let currentDir = 0;
+            let cx = 0, cy = 0;
+
+            for (let i = 0; i < count; i++) {
+                let len = sides[i] || 0;
+                if (currentDir === 0) cx += len;
+                else if (currentDir === 1) cy += len;
+                else if (currentDir === 2) cx -= len;
+                else if (currentDir === 3) cy -= len;
+                pts.push({x: cx, y: cy});
+                currentDir = (currentDir + 1) % 4;
+            }
+
+            const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const w = maxX - minX, h = maxY - minY;
+            if (w === 0 || h === 0) return '';
+
+            const svgW = 280, svgH = 220, pad = 30;
+            const scale = Math.min((svgW - pad*2) / w, (svgH - pad*2) / h);
+            const tx = x => pad + (x - minX) * scale;
+            const ty = y => pad + (y - minY) * scale;
+
+            let svg = `<svg width="100%" height="100%" viewBox="0 0 ${svgW} ${svgH}" style="background:#fff;">`;
+            let pathD = pts.map((p, i) => `${i===0?'M':'L'} ${tx(p.x)} ${ty(p.y)}`).join(' ') + ' Z';
+            svg += `<path d="${pathD}" fill="#f0f0f0" stroke="#333" stroke-width="2"/>`;
+
+            const alphabet = "ABCDEFGHIJKL";
+            for (let i = 0; i < count; i++) {
+                const p1 = pts[i], p2 = pts[i+1];
+                svg += `<circle cx="${tx(p1.x)}" cy="${ty(p1.y)}" r="3" fill="#d35400"/>`;
+                svg += `<text x="${tx(p1.x)}" y="${ty(p1.y)-8}" font-size="12" font-weight="bold" fill="#d35400" text-anchor="middle">${alphabet[i]}</text>`;
+                if (Math.abs(sides[i]) > 0) {
+                    const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+                    const isHorizontal = Math.abs(p1.y - p2.y) < 0.1;
+                    svg += `<text x="${tx(midX)}" y="${ty(midY) - (isHorizontal ? 5 : 0)}" font-size="11" fill="#333" text-anchor="middle" transform="${!isHorizontal ? `rotate(-90 ${tx(midX)} ${ty(midY)})` : ''}">${Math.abs(sides[i]).toFixed(2)}</text>`;
+                }
+            }
+            svg += `</svg>`;
+            return svg;
+        }
 
         // --- ГЕНЕРАЦИЯ PDF-ДОКУМЕНТА ---
         function generateEstimateDoc() {
@@ -979,15 +1026,17 @@
                 html += `<div style="text-align: right; font-weight: bold; font-size: 14px; margin-bottom: 15px;">Итого по помещению: ${roomTotal.toFixed(2)} ₽</div>`;
                 
                 // Отрисовка чертежа в PDF
-                if (room.type === 'complex' && room.svg) {
+                if (room.type === 'complex' && room.sides) {
+                    // Если это сложная форма — рисуем заново по сохраненным размерам
+                    let svgString = generateSvgForPdf(room);
                     html += `<div style="margin-top: 15px; margin-bottom: 20px; text-align: center;">
                                 <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Схема помещения (${room.name}):</div>
                                 <div style="width: 100%; max-width: 300px; margin: 0 auto; border: 1px solid #eee; border-radius: 5px; padding: 5px;">
-                                    ${room.svg}
+                                    ${svgString}
                                 </div>
                              </div>`;
                 } else if (room.type === 'simple' && room.raw_l && room.raw_w) {
-                    // Простая форма - рисуем прямоугольник кодом
+                    // Для простой формы — рисуем прямоугольник
                     const l = room.raw_l;
                     const w = room.raw_w;
                     const svgWidth = 200;
