@@ -117,6 +117,19 @@
             </div>
         </div>
 
+        <!-- 2.1 РЕДАКТИРОВАНИЕ ПРОЕКТА -->
+        <div id="screen-edit-project" class="app-screen hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Редактировать проект</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group"><label>Название (Объект)</label><input type="text" id="edit-proj-name"></div>
+                    <div class="form-group"><label>Адрес</label><input type="text" id="edit-proj-address"></div>
+                    <div class="form-group"><label>Заказчик</label><input type="text" id="edit-proj-client"></div>
+                    <button class="btn btn-green" onclick="saveEditedProject()">Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+        
         <!-- 3. ДОБАВЛЕНИЕ РАБОТЫ -->
         <div id="screen-add-catalog" class="app-screen hidden">
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Работа</div></div>
@@ -395,6 +408,38 @@
             showMain();
         }
 
+        let editingProjectIndex = null;
+
+        function openEditProject(index) {
+            editingProjectIndex = index;
+            const proj = projects[index];
+            document.getElementById('edit-proj-name').value = proj.name;
+            document.getElementById('edit-proj-address').value = proj.address || '';
+            document.getElementById('edit-proj-client').value = proj.client || '';
+            showScreen('screen-edit-project');
+        }
+
+        function saveEditedProject() {
+            const name = document.getElementById('edit-proj-name').value;
+            if (!name) return tg.showAlert("Введите название!");
+            
+            const proj = projects[editingProjectIndex];
+            proj.name = name;
+            proj.address = document.getElementById('edit-proj-address').value;
+            proj.client = document.getElementById('edit-proj-client').value;
+            
+            saveToLocal();
+            showMain();
+        }
+
+        function deleteProject(index) {
+            if(confirm("Вы уверены, что хотите удалить этот проект со всеми сметами?")) {
+                projects.splice(index, 1);
+                saveToLocal();
+                showMain();
+            }
+        }
+
         function openProject(index) {
             currentProjectIndex = index;
             closePicker('catalog');
@@ -420,13 +465,20 @@
                     ? `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Помещений: ${roomsCount}</div>`
                     : `<div style="font-size: 12px; color: #e74c3c; margin-top: 5px;">Нет помещений</div>`;
                 list.innerHTML += `
-                    <div class="card" onclick="openProject(${index})">
-                        <div style="font-weight: bold; font-size: 16px;">${proj.name}</div>
-                        <div style="font-size: 13px; color: #666;">${proj.address} • ${proj.client}</div>
-                        ${roomInfo}
-                        <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
-                            <span style="color: #666; font-size: 14px;">Сумма сметы:</span>
-                            <span style="color: var(--main-orange);">${total.toFixed(2)} ₽</span>
+                    <div class="card" style="position: relative;">
+                        <div onclick="openProject(${index})">
+                            <div style="font-weight: bold; font-size: 16px;">${proj.name}</div>
+                            <div style="font-size: 13px; color: #666;">${proj.address} • ${proj.client}</div>
+                            ${roomInfo}
+                            <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
+                                <span style="color: #666; font-size: 14px;">Сумма сметы:</span>
+                                <span style="color: var(--main-orange);">${total.toFixed(2)} ₽</span>
+                            </div>
+                        </div>
+                        <!-- Кнопки редактирования и удаления -->
+                        <div style="position: absolute; top: 10px; right: 10px; display: flex; gap: 10px;">
+                            <div onclick="event.stopPropagation(); openEditProject(${index})" style="font-size: 18px; color: #3498db; cursor: pointer;">✎</div>
+                            <div onclick="event.stopPropagation(); deleteProject(${index})" style="font-size: 18px; color: #e74c3c; cursor: pointer;">🗑</div>
                         </div>
                     </div>
                 `;
