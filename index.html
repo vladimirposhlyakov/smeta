@@ -434,17 +434,12 @@
             const blob = new Blob([jsonString], { type: "application/json" });
             const fileName = `smeta_backup.json`;
 
-            // Пытаемся использовать системное меню "Поделиться" (работает на iOS и новом Android)
-            if (navigator.share) {
+            // На iOS используем нативное меню
+            if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "application/json" })] })) {
                 const file = new File([blob], fileName, { type: "application/json" });
-                navigator.share({
-                    files: [file],
-                    title: 'Резервная копия смет'
-                }).catch(err => {
-                    // Если пользователь закрыл меню, ничего не делаем
-                });
+                navigator.share({ files: [file], title: 'Резервная копия смет' }).catch(err => {});
             } else {
-                // Если меню недоступно (старый Android), скачиваем как раньше
+                // На Android и ПК — скачиваем во временную папку и сразу открываем меню "Поделиться"
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -453,7 +448,9 @@
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                tg.showAlert("Файл скачан. Проверьте папку 'Загрузки' в проводнике телефона.");
+                
+                // Показываем подсказку, как найти файл
+                tg.showAlert("Файл сохранен в 'Загрузки'. Откройте проводник телефона, найдите файл и отправьте его в Telegram (в Избранное).");
             }
         }
 
