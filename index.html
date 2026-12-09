@@ -433,8 +433,9 @@
             if (!input) return tg.showAlert("Вставьте текст!");
 
             try {
-                // Декодируем и убираем возможные пробелы/переносы строк
-                const cleanInput = input.replace(/\s/g, '');
+                // МАГИЯ: Удаляем все пробелы, переносы строк и скрытые символы
+                const cleanInput = input.replace(/\s+/g, '');
+                
                 const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
                 
@@ -451,7 +452,7 @@
                     tg.showAlert("Ошибка: неверный формат данных.");
                 }
             } catch (err) {
-                tg.showAlert("Ошибка: текст поврежден или скопирован не полностью.");
+                tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью (от начала до конца).");
             }
         }
 
