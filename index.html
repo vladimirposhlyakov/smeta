@@ -96,6 +96,7 @@
                         <div style="display: flex; gap: 10px;">
                             <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="exportDataText()">📋 Скопировать</button>
                             <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="importDataText()">📥 Вставить</button>
+                             <button class="btn btn-blue" style="margin-top: 10px; font-size: 14px; width: 100%; padding: 10px;" onclick="exportDataFile()">📂 Сохранить в файл</button>
                         </div>
                     </div>
                 </div>
@@ -428,6 +429,39 @@
             }).catch(err => {
                 prompt("Скопируйте этот текст:", base64String);
             });
+        }
+        
+        function exportDataFile() {
+            const data = {
+                projects: projects,
+                catalog: catalog,
+                materials: materials
+            };
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: "application/json" });
+            const fileName = `smeta_backup.json`;
+
+            // Проверяем, поддерживает ли телефон системное меню "Поделиться" (iOS)
+            if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "application/json" })] })) {
+                const file = new File([blob], fileName, { type: "application/json" });
+                navigator.share({
+                    files: [file],
+                    title: 'Резервная копия смет'
+                }).catch(err => {
+                    tg.showAlert("Сохранение отменено.");
+                });
+            } else {
+                // Для Android/ПК — скачивание в загрузки
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                tg.showAlert("Файл скачан в Загрузки. Отправьте его себе в Telegram.");
+            }
         }
 
         function importDataText() {
