@@ -503,29 +503,66 @@
             if (!input) return tg.showAlert("Вставьте текст!");
 
             try {
-                // 1. Удаляем всё, кроме латиницы, цифр, +, / и =
-                // Это убьет любые "умные" кавычки, скрытые пробелы и переносы строк
-                let cleanInput = input.replace(/[^A-Za-z0-9+/=]/g, '');
-                
-                // 2. На всякий случай убираем возможные пробелы на концах
-                cleanInput = cleanInput.trim();
-
-                // 3. Декодируем
+                // Очищаем от пробелов и переносов
+                const cleanInput = input.replace(/\s/g, '');
                 const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
                 
-                if (data.projects && data.catalog && data.materials) {
-                    if(confirm("ВНИМАНИЕ! Текущие данные будут заменены. Продолжить?")) {
-                        projects = data.projects;
-                        catalog = data.catalog;
-                        materials = data.materials;
-                        saveToLocal();
-                        showMain();
-                        tg.showAlert("База успешно загружена!");
-                    }
-                } else {
-                    tg.showAlert("Ошибка: неверный формат данных.");
+                if (!data.projects || !data.catalog || !data.materials) {
+                    return tg.showAlert("Ошибка: неверный формат данных.");
                 }
+
+                // --- УМНОЕ ОБЪЕДИНЕНИЕ ПРОЕКТОВ ---
+                let addedProjects = 0;
+                let updatedProjects = 0;
+
+                data.projects.forEach(importedProj => {
+                    // Ищем проект с таким же названием
+                    const existingIndex = projects.findIndex(p => p.name === importedProj.name);
+                    
+                    if (existingIndex !== -1) {
+                        // Если нашли — спрашиваем
+                        if (confirm(`Проект "${importedProj.name}" уже есть на этом устройстве. Обновить его данными из файла?`)) {
+                            projects[existingIndex] = importedProj;
+                            updatedProjects++;
+                        }
+                    } else {
+                        // Если не нашли — просто добавляем
+                        projects.push(importedProj);
+                        addedProjects++;
+                    }
+                });
+
+                // --- УМНОЕ ОБЪЕДИНЕНИЕ СПРАВОЧНИКА РАБОТ ---
+                data.catalog.forEach(importedItem => {
+                    const existing = catalog.find(c => c.name === importedItem.name);
+                    if (!existing) {
+                        catalog.push(importedItem);
+                    } else {
+                        // Если работа уже есть, обновляем её цену и настройки (чтобы цены были актуальные)
+                        existing.price = importedItem.price;
+                        existing.unit = importedItem.unit;
+                        existing.qtySource = importedItem.qtySource;
+                    }
+                });
+
+                // --- УМНОЕ ОБЪЕДИНЕНИЕ МАТЕРИАЛОВ ---
+                data.materials.forEach(importedMat => {
+                    const existing = materials.find(m => m.name === importedMat.name);
+                    if (!existing) {
+                        materials.push(importedMat);
+                    } else {
+                        existing.price = importedMat.price;
+                        existing.unit = importedMat.unit;
+                        existing.img = importedMat.img;
+                    }
+                });
+
+                saveToLocal();
+                showMain();
+                
+                tg.showAlert(`Импорт завершен!\nДобавлено новых проектов: ${addedProjects}\nОбновлено существующих: ${updatedProjects}\nСправочники синхронизированы.`);
+
             } catch (err) {
                 tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
             }
