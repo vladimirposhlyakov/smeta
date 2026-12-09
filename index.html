@@ -434,23 +434,23 @@
             const blob = new Blob([jsonString], { type: "application/json" });
             const fileName = `smeta_backup.json`;
 
-            // Пытаемся использовать нативное меню "Поделиться" (iOS)
-            if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "application/json" })] })) {
-                const file = new File([blob], fileName, { type: "application/json" });
-                navigator.share({ files: [file], title: 'Резервная копия смет' }).catch(err => {});
+            // Создаем ссылку на файл
+            const url = URL.createObjectURL(blob);
+            
+            // Если есть Telegram WebApp API — открываем во внешнем браузере
+            if (tg && tg.openLink) {
+                // Открываем ссылку во внешнем браузере (там файл скачается нормально)
+                tg.openLink(url);
+                tg.showAlert("Файл открыт в браузере. Нажмите 'Скачать'.");
             } else {
-                // Для Android: создаем ссылку и открываем в новой вкладке
-                const url = URL.createObjectURL(blob);
+                // Обычное скачивание для ПК или Safari
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = fileName;
-                a.target = '_blank'; // Открыть в новой вкладке
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                
-                tg.showAlert("Если файл не скачался автоматически, нажмите на три точки в браузере и выберите 'Скачать'.");
             }
         }
 
