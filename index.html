@@ -425,21 +425,35 @@
         }
         
         function exportDataFile() {
-            const data = { projects: projects, catalog: catalog, materials: materials };
+            const data = {
+                projects: projects,
+                catalog: catalog,
+                materials: materials
+            };
             const jsonString = JSON.stringify(data, null, 2);
             const blob = new Blob([jsonString], { type: "application/json" });
             const fileName = `smeta_backup.json`;
 
-            if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "application/json" })] })) {
+            // Пытаемся использовать системное меню "Поделиться" (работает на iOS и новом Android)
+            if (navigator.share) {
                 const file = new File([blob], fileName, { type: "application/json" });
-                navigator.share({ files: [file], title: 'Резервная копия смет' }).catch(err => {});
+                navigator.share({
+                    files: [file],
+                    title: 'Резервная копия смет'
+                }).catch(err => {
+                    // Если пользователь закрыл меню, ничего не делаем
+                });
             } else {
+                // Если меню недоступно (старый Android), скачиваем как раньше
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
-                a.href = url; a.download = fileName;
-                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                tg.showAlert("Файл скачан в Загрузки. Отправьте его себе в Telegram.");
+                tg.showAlert("Файл скачан. Проверьте папку 'Загрузки' в проводнике телефона.");
             }
         }
 
