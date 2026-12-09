@@ -130,15 +130,22 @@
             <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Загрузка базы</div></div>
             <div class="container">
                 <div class="card">
-                    <div class="form-group">
-                        <label>Вставьте сюда скопированный текст (Base64)</label>
-                        <textarea id="import-textarea" style="width: 100%; height: 200px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fafafa; color: #000; font-family: monospace;"></textarea>
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 40px; margin-bottom: 10px;">📂</div>
+                        <div style="font-weight: bold; margin-bottom: 5px;">Загрузка из файла</div>
+                        <div style="font-size: 12px; color: #666;">Выберите файл базы (.json), который вы сохранили ранее.</div>
                     </div>
-                    <button class="btn btn-blue" style="margin-bottom: 10px;" onclick="pasteFromClipboard()">📋 Вставить из буфера</button>
-                    <button class="btn btn-green" onclick="processImport()">Загрузить базу (из поля выше)</button>
+                    
+                    <button class="btn btn-green" onclick="document.getElementById('import-file-input').click()">Выбрать файл</button>
+                    <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="importDataFile(event)">
+                    
+                    <div style="margin-top: 30px; border-top: 1px dashed #ccc; padding-top: 15px;">
+                        <div style="font-size: 12px; color: #999; text-align: center; margin-bottom: 10px;">ИЛИ ВСТАВЬТЕ ТЕКСТ ВРУЧНУЮ</div>
+                        <textarea id="import-textarea" style="width: 100%; height: 100px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 12px; box-sizing: border-box; background: #fafafa; color: #000; font-family: monospace;"></textarea>
+                        <button class="btn btn-dark" style="margin-top: 10px; font-size: 14px;" onclick="processImport()">Загрузить из текста</button>
+                    </div>
                 </div>
             </div>
-        </div>
 
         <!-- 2.1 РЕДАКТИРОВАНИЕ ПРОЕКТА -->
         <div id="screen-edit-project" class="app-screen hidden">
@@ -427,6 +434,34 @@
             // Вместо prompt открываем наш новый экран
             document.getElementById('import-textarea').value = '';
             showScreen('screen-import-data');
+        }
+        
+        function importDataFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.projects && data.catalog && data.materials) {
+                        if(confirm("ВНИМАНИЕ! Текущие данные будут заменены. Продолжить?")) {
+                            projects = data.projects;
+                            catalog = data.catalog;
+                            materials = data.materials;
+                            saveToLocal();
+                            showMain();
+                            tg.showAlert("База успешно загружена!");
+                        }
+                    } else {
+                        tg.showAlert("Ошибка: неверный формат файла.");
+                    }
+                } catch (err) {
+                    tg.showAlert("Ошибка при чтении файла. Возможно, он поврежден.");
+                }
+                event.target.value = ''; 
+            };
+            reader.readAsText(file);
         }
 
         function processImport() {
