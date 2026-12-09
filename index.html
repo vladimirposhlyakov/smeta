@@ -74,7 +74,6 @@
 </head>
 <body>
 
-    <!-- Оборачиваем всё в один контейнер -->
     <div id="app">
         
         <!-- 1. ГЛАВНЫЙ ЭКРАН -->
@@ -93,11 +92,11 @@
                     
                     <div style="margin-top: 30px; padding-top: 15px; border-top: 1px dashed #ccc; text-align: center;">
                         <div style="font-size: 11px; color: #999; margin-bottom: 10px; text-transform: uppercase;">Перенос базы данных</div>
-                        <div style="display: flex; gap: 10px;">
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                             <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="exportDataText()">📋 Скопировать</button>
                             <button class="btn btn-dark" style="flex: 1; font-size: 13px; margin-top: 0; padding: 10px;" onclick="importDataText()">📥 Вставить</button>
-                             <button class="btn btn-blue" style="margin-top: 10px; font-size: 14px; width: 100%; padding: 10px;" onclick="exportDataFile()">📂 Сохранить в файл</button>
                         </div>
+                        <button class="btn btn-blue" style="margin-top: 10px; font-size: 14px; width: 100%; padding: 10px;" onclick="exportDataFile()">📂 Сохранить в файл</button>
                     </div>
                 </div>
                 
@@ -147,6 +146,7 @@
                     </div>
                 </div>
             </div>
+        </div> <!-- ЗАКРЫТИЕ ЭКРАНА ИМПОРТА -->
 
         <!-- 2.1 РЕДАКТИРОВАНИЕ ПРОЕКТА -->
         <div id="screen-edit-project" class="app-screen hidden">
@@ -400,11 +400,10 @@
         let editingMaterialIndex = null;
         let tempOpenings = [];
 
-        // Ищем все экраны по классу app-screen и скрываем их
         function showScreen(screenId) {
             document.querySelectorAll('.app-screen').forEach(el => el.classList.add('hidden'));
             document.getElementById(screenId).classList.remove('hidden');
-            window.scrollTo(0, 0); // Прокрутка вверх при смене экрана
+            window.scrollTo(0, 0);
         }
 
         function showMain() {
@@ -414,16 +413,10 @@
             renderMaterials();
         }
         
-        // --- ПЕРЕНОС БАЗЫ ЧЕРЕЗ ТЕКСТ ---
         function exportDataText() {
-            const data = {
-                projects: projects,
-                catalog: catalog,
-                materials: materials
-            };
+            const data = { projects: projects, catalog: catalog, materials: materials };
             const jsonString = JSON.stringify(data);
             const base64String = btoa(unescape(encodeURIComponent(jsonString)));
-            
             navigator.clipboard.writeText(base64String).then(() => {
                 tg.showAlert("База скопирована! Вставьте её в Заметки или Избранное.");
             }).catch(err => {
@@ -432,40 +425,25 @@
         }
         
         function exportDataFile() {
-            const data = {
-                projects: projects,
-                catalog: catalog,
-                materials: materials
-            };
+            const data = { projects: projects, catalog: catalog, materials: materials };
             const jsonString = JSON.stringify(data, null, 2);
             const blob = new Blob([jsonString], { type: "application/json" });
             const fileName = `smeta_backup.json`;
 
-            // Проверяем, поддерживает ли телефон системное меню "Поделиться" (iOS)
             if (navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "application/json" })] })) {
                 const file = new File([blob], fileName, { type: "application/json" });
-                navigator.share({
-                    files: [file],
-                    title: 'Резервная копия смет'
-                }).catch(err => {
-                    tg.showAlert("Сохранение отменено.");
-                });
+                navigator.share({ files: [file], title: 'Резервная копия смет' }).catch(err => {});
             } else {
-                // Для Android/ПК — скачивание в загрузки
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
-                a.href = url;
-                a.download = fileName;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
+                a.href = url; a.download = fileName;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
                 URL.revokeObjectURL(url);
                 tg.showAlert("Файл скачан в Загрузки. Отправьте его себе в Telegram.");
             }
         }
 
         function importDataText() {
-            // Вместо prompt открываем наш новый экран
             document.getElementById('import-textarea').value = '';
             showScreen('screen-import-data');
         }
@@ -473,7 +451,6 @@
         function importDataFile(event) {
             const file = event.target.files[0];
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
@@ -487,12 +464,8 @@
                             showMain();
                             tg.showAlert("База успешно загружена!");
                         }
-                    } else {
-                        tg.showAlert("Ошибка: неверный формат файла.");
-                    }
-                } catch (err) {
-                    tg.showAlert("Ошибка при чтении файла. Возможно, он поврежден.");
-                }
+                    } else { tg.showAlert("Ошибка: неверный формат файла."); }
+                } catch (err) { tg.showAlert("Ошибка при чтении файла. Возможно, он поврежден."); }
                 event.target.value = ''; 
             };
             reader.readAsText(file);
@@ -503,7 +476,6 @@
             if (!input) return tg.showAlert("Вставьте текст!");
 
             try {
-                // Очищаем от пробелов и переносов
                 const cleanInput = input.replace(/\s/g, '');
                 const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
@@ -512,46 +484,36 @@
                     return tg.showAlert("Ошибка: неверный формат данных.");
                 }
 
-                // --- УМНОЕ ОБЪЕДИНЕНИЕ ПРОЕКТОВ ---
                 let addedProjects = 0;
                 let updatedProjects = 0;
 
                 data.projects.forEach(importedProj => {
-                    // Ищем проект с таким же названием
                     const existingIndex = projects.findIndex(p => p.name === importedProj.name);
-                    
                     if (existingIndex !== -1) {
-                        // Если нашли — спрашиваем
                         if (confirm(`Проект "${importedProj.name}" уже есть на этом устройстве. Обновить его данными из файла?`)) {
                             projects[existingIndex] = importedProj;
                             updatedProjects++;
                         }
                     } else {
-                        // Если не нашли — просто добавляем
                         projects.push(importedProj);
                         addedProjects++;
                     }
                 });
 
-                // --- УМНОЕ ОБЪЕДИНЕНИЕ СПРАВОЧНИКА РАБОТ ---
                 data.catalog.forEach(importedItem => {
                     const existing = catalog.find(c => c.name === importedItem.name);
-                    if (!existing) {
-                        catalog.push(importedItem);
-                    } else {
-                        // Если работа уже есть, обновляем её цену и настройки (чтобы цены были актуальные)
+                    if (!existing) { catalog.push(importedItem); } 
+                    else {
                         existing.price = importedItem.price;
                         existing.unit = importedItem.unit;
                         existing.qtySource = importedItem.qtySource;
                     }
                 });
 
-                // --- УМНОЕ ОБЪЕДИНЕНИЕ МАТЕРИАЛОВ ---
                 data.materials.forEach(importedMat => {
                     const existing = materials.find(m => m.name === importedMat.name);
-                    if (!existing) {
-                        materials.push(importedMat);
-                    } else {
+                    if (!existing) { materials.push(importedMat); } 
+                    else {
                         existing.price = importedMat.price;
                         existing.unit = importedMat.unit;
                         existing.img = importedMat.img;
@@ -560,21 +522,11 @@
 
                 saveToLocal();
                 showMain();
-                
-                tg.showAlert(`Импорт завершен!\nДобавлено новых проектов: ${addedProjects}\nОбновлено существующих: ${updatedProjects}\nСправочники синхронизированы.`);
+                tg.showAlert(`Импорт завершен!\nДобавлено проектов: ${addedProjects}\nОбновлено: ${updatedProjects}`);
 
             } catch (err) {
                 tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
             }
-        }
-        
-        function pasteFromClipboard() {
-            navigator.clipboard.readText().then(text => {
-                document.getElementById('import-textarea').value = text;
-                tg.showAlert("Текст вставлен из буфера! Теперь нажмите 'Загрузить базу'.");
-            }).catch(err => {
-                tg.showAlert("Не удалось прочитать буфер обмена. Вставьте текст вручную в поле выше.");
-            });
         }
 
         function switchMainTab(tab) {
@@ -586,7 +538,6 @@
             document.getElementById('main-materials-view').classList.toggle('hidden', tab !== 'materials');
         }
 
-        // --- ПРОЕКТЫ ---
         function showAddProject() {
             document.getElementById('proj-name').value = '';
             document.getElementById('proj-address').value = '';
@@ -603,7 +554,6 @@
         }
 
         let editingProjectIndex = null;
-
         function openEditProject(index) {
             editingProjectIndex = index;
             const proj = projects[index];
@@ -616,12 +566,10 @@
         function saveEditedProject() {
             const name = document.getElementById('edit-proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
-            
             const proj = projects[editingProjectIndex];
             proj.name = name;
             proj.address = document.getElementById('edit-proj-address').value;
             proj.client = document.getElementById('edit-proj-client').value;
-            
             saveToLocal();
             showMain();
         }
@@ -649,11 +597,7 @@
             projects.forEach((proj, index) => {
                 let total = 0;
                 let roomsCount = proj.rooms ? proj.rooms.length : 0;
-                if (proj.rooms) {
-                    proj.rooms.forEach(r => {
-                        r.works.forEach(w => total += w.price * w.qty);
-                    });
-                }
+                if (proj.rooms) { proj.rooms.forEach(r => { r.works.forEach(w => total += w.price * w.qty); }); }
 
                 let roomInfo = roomsCount > 0 
                     ? `<div style="font-size: 12px; color: #27ae60; font-weight:bold; margin-top: 5px;">Помещений: ${roomsCount}</div>`
@@ -669,7 +613,6 @@
                                 <span style="color: var(--main-orange);">${total.toFixed(2)} ₽</span>
                             </div>
                         </div>
-                        <!-- Кнопки редактирования и удаления -->
                         <div style="position: absolute; top: 10px; right: 10px; display: flex; gap: 10px;">
                             <div onclick="event.stopPropagation(); openEditProject(${index})" style="font-size: 18px; color: #3498db; cursor: pointer;">✎</div>
                             <div onclick="event.stopPropagation(); deleteProject(${index})" style="font-size: 18px; color: #e74c3c; cursor: pointer;">🗑</div>
@@ -680,7 +623,6 @@
             if(projects.length === 0) list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Нет проектов.</div>';
         }
 
-        // --- СПРАВОЧНИК (РАБОТЫ) ---
         function showAddCatalogItem() {
             document.getElementById('cat-name').value = '';
             document.getElementById('cat-price').value = '';
@@ -753,7 +695,6 @@
             }
         }
 
-        // --- МАТЕРИАЛЫ ---
         function showAddMaterialItem() {
             document.getElementById('mat-name').value = '';
             document.getElementById('mat-price').value = '';
@@ -826,7 +767,6 @@
             }
         }
 
-        // --- СМЕТА ОБЪЕКТА ---
         function renderEstimate() {
             const proj = projects[currentProjectIndex];
             const roomsList = document.getElementById('project-rooms-list');
@@ -897,10 +837,7 @@
                     if (room.dirs) {
                         rows.forEach((row, i) => { 
                             const btns = row.querySelectorAll('.dir-btn');
-                            if (room.dirs[i] === 1) { 
-                                btns[0].classList.remove('active');
-                                btns[1].classList.add('active');
-                            }
+                            if (room.dirs[i] === 1) { btns[0].classList.remove('active'); btns[1].classList.add('active'); }
                         });
                     }
                     drawComplex();
@@ -916,13 +853,11 @@
             showScreen('screen-room');
         }
 
-        // --- ПРОЁМЫ ---
         function addOpening() {
             const name = document.getElementById('op-name').value || 'Проём';
             const w = parseFloat(document.getElementById('op-w').value) || 0;
             const h = parseFloat(document.getElementById('op-h').value) || 0;
             if (w === 0 || h === 0) return tg.showAlert("Введите ширину и высоту проёма!");
-            
             tempOpenings.push({ name, w, h, area: w * h });
             document.getElementById('op-name').value = '';
             document.getElementById('op-w').value = '';
@@ -959,7 +894,6 @@
             const area = l * w;
             const perim = (l + w) * 2;
             let wallArea = perim * h;
-
             let openingsArea = tempOpenings.reduce((sum, op) => sum + op.area, 0);
             let finalWallArea = wallArea - openingsArea;
             if (finalWallArea < 0) finalWallArea = 0;
@@ -972,7 +906,6 @@
         function saveRoom() {
             const name = document.getElementById('room-name-input').value || 'Без названия';
             let roomData = { name: name, works: [], openings: tempOpenings };
-            
             const isSimple = !document.getElementById('tab-simple').classList.contains('active') === false;
 
             if (isSimple) {
@@ -1015,7 +948,6 @@
                 roomData.points = points;
                 roomData.sides = sides;
                 roomData.dirs = dirs;
-                
             }
 
             const proj = projects[currentProjectIndex];
@@ -1026,7 +958,6 @@
                 roomData.works = oldWorks;
                 proj.rooms[editingWorkRoomIndex] = roomData;
             }
-
             saveToLocal();
             backToEstimate();
         }
@@ -1063,7 +994,6 @@
         function addWorkManual() {
             const roomIndex = parseInt(document.getElementById('target-room-select').value);
             if (isNaN(roomIndex)) return tg.showAlert("Сначала добавьте помещение!");
-            
             const room = projects[currentProjectIndex].rooms[roomIndex];
             const name = document.getElementById('work-name').value;
             const price = parseFloat(document.getElementById('work-price').value) || 0;
@@ -1076,7 +1006,6 @@
 
             room.works.push({ name, price, qty });
             saveToLocal();
-            
             document.getElementById('work-name').value = '';
             document.getElementById('work-price').value = '';
             document.getElementById('work-qty').value = '';
@@ -1130,12 +1059,10 @@
             document.getElementById('total-sum').innerText = grandTotal.toFixed(2) + ' ₽';
         }
         
-        // Функция для генерации SVG-картинки на основе сохраненных данных (для PDF)
         function generateSvgForPdf(room) {
             const count = room.sides.length;
             const sides = room.sides;
             const dirs = room.dirs;
-
             let pts = [{x: 0, y: 0}];
             let currentDir = 0;
             let cx = 0, cy = 0;
@@ -1179,7 +1106,6 @@
             return svg;
         }
 
-        // --- ГЕНЕРАЦИЯ PDF-ДОКУМЕНТА ---
         function generateEstimateDoc() {
             const proj = projects[currentProjectIndex];
             if (!proj || proj.rooms.length === 0) return tg.showAlert("Нет данных для сметы!");
@@ -1230,9 +1156,7 @@
                 html += `</tbody></table>`;
                 html += `<div style="text-align: right; font-weight: bold; font-size: 14px; margin-bottom: 15px;">Итого по помещению: ${roomTotal.toFixed(2)} ₽</div>`;
                 
-                // Отрисовка чертежа в PDF
                 if (room.type === 'complex' && room.sides) {
-                    // Если это сложная форма — рисуем заново по сохраненным размерам
                     let svgString = generateSvgForPdf(room);
                     html += `<div style="margin-top: 15px; margin-bottom: 20px; text-align: center;">
                                 <div style="font-size: 12px; color: #666; margin-bottom: 5px;">Схема помещения (${room.name}):</div>
@@ -1241,7 +1165,6 @@
                                 </div>
                              </div>`;
                 } else if (room.type === 'simple' && room.raw_l && room.raw_w) {
-                    // Для простой формы — рисуем прямоугольник
                     const l = room.raw_l;
                     const w = room.raw_w;
                     const svgWidth = 200;
@@ -1257,7 +1180,6 @@
                                 </div>
                              </div>`;
                 }
-                
                 grandTotal += roomTotal;
             });
 
@@ -1268,10 +1190,8 @@
             showScreen('screen-view-estimate');
         }
 
-        // --- ФУНКЦИЯ СКАЧИВАНИЯ PDF ---
         function downloadPdf() {
             const element = document.getElementById('final-doc-container');
-            
             const opt = {
                 margin:       [5, 5, 5, 5],
                 filename:     `Смета_${projects[currentProjectIndex].name}.pdf`,
@@ -1283,10 +1203,8 @@
             const btn = document.querySelector('#screen-view-estimate .btn-blue');
             btn.innerText = "Генерация PDF...";
             btn.disabled = true;
-
             window.scrollTo(0, 0);
 
-            // Возвращаем классическое сохранение, которое открывает PDF
             html2pdf().set(opt).from(element).save().then(() => {
                 btn.innerText = "Скачать / Сохранить в PDF";
                 btn.disabled = false;
@@ -1297,7 +1215,6 @@
             });
         }
 
-        // --- ОСТАЛЬНЫЕ ФУНКЦИИ ---
         function openEditWork(rIndex, wIndex) {
             editingWorkIndex = wIndex;
             editingWorkRoomIndex = rIndex;
@@ -1486,7 +1403,6 @@
                 perim += Math.abs(sides[i]) || 0;
             }
             area = Math.abs(area / 2);
-
             const hHeight = parseFloat(document.getElementById('c-h').value) || 0;
             let wallArea = perim * hHeight;
             let openingsArea = tempOpenings.reduce((sum, op) => sum + op.area, 0);
