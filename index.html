@@ -124,6 +124,20 @@
                 </div>
             </div>
         </div>
+        
+        <!-- ЭКРАН ИМПОРТА БАЗЫ -->
+        <div id="screen-import-data" class="app-screen hidden">
+            <div class="header"><div class="header-content"><button class="back-btn" onclick="showMain()">←</button>Загрузка базы</div></div>
+            <div class="container">
+                <div class="card">
+                    <div class="form-group">
+                        <label>Вставьте сюда скопированный текст (Base64)</label>
+                        <textarea id="import-textarea" style="width: 100%; height: 200px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fafafa; color: #000; font-family: monospace;"></textarea>
+                    </div>
+                    <button class="btn btn-green" onclick="processImport()">Загрузить базу</button>
+                </div>
+            </div>
+        </div>
 
         <!-- 2.1 РЕДАКТИРОВАНИЕ ПРОЕКТА -->
         <div id="screen-edit-project" class="app-screen hidden">
@@ -409,11 +423,19 @@
         }
 
         function importDataText() {
-            const input = prompt("Вставьте скопированный ранее текст базы:");
-            if (!input) return;
+            // Вместо prompt открываем наш новый экран
+            document.getElementById('import-textarea').value = '';
+            showScreen('screen-import-data');
+        }
+
+        function processImport() {
+            const input = document.getElementById('import-textarea').value;
+            if (!input) return tg.showAlert("Вставьте текст!");
 
             try {
-                const jsonString = decodeURIComponent(escape(atob(input.trim())));
+                // Декодируем и убираем возможные пробелы/переносы строк
+                const cleanInput = input.replace(/\s/g, '');
+                const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
                 
                 if (data.projects && data.catalog && data.materials) {
