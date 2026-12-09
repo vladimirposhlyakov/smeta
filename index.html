@@ -134,7 +134,8 @@
                         <label>Вставьте сюда скопированный текст (Base64)</label>
                         <textarea id="import-textarea" style="width: 100%; height: 200px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #fafafa; color: #000; font-family: monospace;"></textarea>
                     </div>
-                    <button class="btn btn-green" onclick="processImport()">Загрузить базу</button>
+                    <button class="btn btn-blue" style="margin-bottom: 10px;" onclick="pasteFromClipboard()">📋 Вставить из буфера</button>
+                    <button class="btn btn-green" onclick="processImport()">Загрузить базу (из поля выше)</button>
                 </div>
             </div>
         </div>
@@ -459,6 +460,15 @@
             } catch (err) {
                 tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
             }
+        }
+        
+        function pasteFromClipboard() {
+            navigator.clipboard.readText().then(text => {
+                document.getElementById('import-textarea').value = text;
+                tg.showAlert("Текст вставлен из буфера! Теперь нажмите 'Загрузить базу'.");
+            }).catch(err => {
+                tg.showAlert("Не удалось прочитать буфер обмена. Вставьте текст вручную в поле выше.");
+            });
         }
 
         function switchMainTab(tab) {
