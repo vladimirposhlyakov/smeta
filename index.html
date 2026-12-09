@@ -433,9 +433,14 @@
             if (!input) return tg.showAlert("Вставьте текст!");
 
             try {
-                // МАГИЯ: Удаляем все пробелы, переносы строк и скрытые символы
-                const cleanInput = input.replace(/\s+/g, '');
+                // 1. Удаляем всё, кроме латиницы, цифр, +, / и =
+                // Это убьет любые "умные" кавычки, скрытые пробелы и переносы строк
+                let cleanInput = input.replace(/[^A-Za-z0-9+/=]/g, '');
                 
+                // 2. На всякий случай убираем возможные пробелы на концах
+                cleanInput = cleanInput.trim();
+
+                // 3. Декодируем
                 const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
                 
@@ -452,7 +457,7 @@
                     tg.showAlert("Ошибка: неверный формат данных.");
                 }
             } catch (err) {
-                tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью (от начала до конца).");
+                tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
             }
         }
 
