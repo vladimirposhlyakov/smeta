@@ -478,35 +478,72 @@
                     }
                 });
 
-                // --- СПРАВОЧНИКИ (пока без изменений, разберём отдельно) ---
-                data.catalog.forEach(importedItem => {
-                    const existing = catalog.find(c => c.name === importedItem.name);
-                    if (!existing) { catalog.push(importedItem); }
-                    else {
-                        existing.price = importedItem.price;
-                        existing.unit = importedItem.unit;
-                        existing.qtySource = importedItem.qtySource;
-                    }
-                });
+                // --- СПРАВОЧНИК РАБОТ: мерж с подтверждением ---
+        let addedCatalog = 0, updatedCatalog = 0, skippedCatalog = 0;
+        const catalogConflicts = [];
+        data.catalog.forEach(importedItem => {
+            const existing = catalog.find(c => c.name === importedItem.name);
+            if (!existing) {
+                catalog.push(importedItem);
+                addedCatalog++;
+            } else if (existing.price !== importedItem.price || existing.unit !== importedItem.unit || existing.qtySource !== importedItem.qtySource) {
+                catalogConflicts.push({ imported: importedItem, existing });
+            } else {
+                skippedCatalog++;
+            }
+        });
 
-                data.materials.forEach(importedMat => {
-                    const existing = materials.find(m => m.name === importedMat.name);
-                    if (!existing) { materials.push(importedMat); }
-                    else {
-                        existing.price = importedMat.price;
-                        existing.unit = importedMat.unit;
-                        existing.img = importedMat.img;
-                    }
+                if (catalogConflicts.length > 0) {
+            const names = catalogConflicts.map(c => `• ${c.imported.name}: ${c.existing.price} ₽ → ${c.imported.price} ₽`).join('\n');
+            if (confirm(`В справочнике работ отличаются цены/параметры:\n${names}\n\nОбновить их данными из файла?\nOK — обновить, Отмена — оставить как есть.`)) {
+                catalogConflicts.forEach(c => {
+                    c.existing.price = c.imported.price;
+                    c.existing.unit = c.imported.unit;
+                    c.existing.qtySource = c.imported.qtySource;
+                    updatedCatalog++;
                 });
+            } else {
+                skippedCatalog += catalogConflicts.length;
+            }
+        }
+
+        // --- СПРАВОЧНИК МАТЕРИАЛОВ: мерж с подтверждением ---
+        let addedMaterials = 0, updatedMaterials = 0, skippedMaterials = 0;
+        const materialConflicts = [];
+        data.materials.forEach(importedMat => {
+            const existing = materials.find(m => m.name === importedMat.name);
+            if (!existing) {
+                materials.push(importedMat);
+                addedMaterials++;
+            } else if (existing.price !== importedMat.price || existing.unit !== importedMat.unit || existing.img !== importedMat.img) {
+                materialConflicts.push({ imported: importedMat, existing });
+            } else {
+                skippedMaterials++;
+            }
+        });
+
+        if (materialConflicts.length > 0) {
+            const names = materialConflicts.map(c => `• ${c.imported.name}: ${c.existing.price} ₽ → ${c.imported.price} ₽`).join('\n');
+            if (confirm(`В справочнике материалов отличаются цены/параметры:\n${names}\n\nОбновить их данными из файла?\nOK — обновить, Отмена — оставить как есть.`)) {
+                materialConflicts.forEach(c => {
+                    c.existing.price = c.imported.price;
+                    c.existing.unit = c.imported.unit;
+                    c.existing.img = c.imported.img;
+                    updatedMaterials++;
+                });
+            } else {
+                skippedMaterials += materialConflicts.length;
+            }
+        }
 
                 saveToLocal();
                 showMain();
                 tg.showAlert(
-                    `Импорт завершен!\n` +
-                    `Добавлено проектов: ${addedProjects}\n` +
-                    `Обновлено: ${updatedProjects}\n` +
-                    `Пропущено (уже есть): ${skippedProjects}`
-                );
+            `Импорт завершен!\n` +
+            `Проекты: +${addedProjects}, обновлено ${updatedProjects}, пропущено ${skippedProjects}\n` +
+            `Работы: +${addedCatalog}, обновлено ${updatedCatalog}, пропущено ${skippedCatalog}\n` +
+            `Материалы: +${addedMaterials}, обновлено ${updatedMaterials}, пропущено ${skippedMaterials}`
+        );
 
             } catch (err) {
                 tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
