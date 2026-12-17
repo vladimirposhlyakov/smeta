@@ -408,7 +408,7 @@
         function exportDataText() {
             const data = { projects: projects, catalog: catalog, materials: materials };
             const jsonString = JSON.stringify(data);
-            const base64String = btoa(unescape(encodeURIComponent(jsonString)));
+            const base64String = encodeBase64(jsonString);
             navigator.clipboard.writeText(base64String).then(() => {
                 tg.showAlert("База скопирована! Вставьте её в Заметки или Избранное.");
             }).catch(err => {
@@ -427,8 +427,14 @@
 
             try {
                 const cleanInput = input.replace(/\s/g, '');
-                const jsonString = decodeURIComponent(escape(atob(cleanInput)));
-                const data = JSON.parse(jsonString);
+            let jsonString;
+            try {
+                jsonString = decodeBase64(cleanInput);
+            } catch (e) {
+                // обратная совместимость: старая база через escape/unescape
+                jsonString = decodeURIComponent(escape(atob(cleanInput)));
+            }
+            const data = JSON.parse(jsonString);
 
                 if (!data.projects || !data.catalog || !data.materials) {
                     return tg.showAlert("Ошибка: неверный формат данных.");
@@ -1443,6 +1449,25 @@
         
         function generateId() {
             return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        }
+        
+        function encodeBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            const chunkSize = 0x8000; // чтобы не переполнить стек на больших базах
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        function decodeBase64(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
         }
 
         function saveToLocal() {
