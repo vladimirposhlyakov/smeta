@@ -382,7 +382,9 @@
         let projects = JSON.parse(localStorage.getItem('smeta_projects_final')) || [];
         let catalog = JSON.parse(localStorage.getItem('smeta_catalog_final')) || [];
         let materials = JSON.parse(localStorage.getItem('smeta_materials_final')) || [];
-        
+
+        migrateProjects();   // ← добавить
+
         let currentProjectIndex = null;
         let editingWorkRoomIndex = null;
         let editingWorkIndex = null;
@@ -427,20 +429,48 @@
                 const cleanInput = input.replace(/\s/g, '');
                 const jsonString = decodeURIComponent(escape(atob(cleanInput)));
                 const data = JSON.parse(jsonString);
-                
+
                 if (!data.projects || !data.catalog || !data.materials) {
                     return tg.showAlert("Ошибка: неверный формат данных.");
                 }
 
+                // --- ПРОЕКТЫ: мерж по id ---
                 let addedProjects = 0;
                 let updatedProjects = 0;
+                let skippedProjects = 0;
 
+                // Собираем список конфликтов заранее
+                const conflicts = [];
                 data.projects.forEach(importedProj => {
-                    const existingIndex = projects.findIndex(p => p.name === importedProj.name);
+                    // Если у импортируемого нет id — генерируем (старая база)
+                    if (!importedProj.id) importedProj.id = generateId();
+
+                    const existing = projects.find(p => p.id === importedProj.id);
+                    if (existing) {
+                        conflicts.push({ imported: importedProj, existing });
+                    }
+                });
+
+                // Один общий вопрос, если есть конфликты
+                let overwriteConflicts = false;
+                if (conflicts.length > 0) {
+                    const names = conflicts.map(c => `• ${c.imported.name}`).join('\n');
+                    overwriteConflicts = confirm(
+                        `На этом устройстве уже есть ${conflicts.length} проект(ов):\n${names}\n\n` +
+                        `Обновить их данными из файла?\n` +
+                        `OK — обновить, Отмена — оставить как есть (импортируются только новые).`
+                    );
+                }
+
+                // Применяем проекты
+                data.projects.forEach(importedProj => {
+                    const existingIndex = projects.findIndex(p => p.id === importedProj.id);
                     if (existingIndex !== -1) {
-                        if (confirm(`Проект "${importedProj.name}" уже есть на этом устройстве. Обновить его данными из файла?`)) {
+                        if (overwriteConflicts) {
                             projects[existingIndex] = importedProj;
                             updatedProjects++;
+                        } else {
+                            skippedProjects++;
                         }
                     } else {
                         projects.push(importedProj);
@@ -448,9 +478,10 @@
                     }
                 });
 
+                // --- СПРАВОЧНИКИ (пока без изменений, разберём отдельно) ---
                 data.catalog.forEach(importedItem => {
                     const existing = catalog.find(c => c.name === importedItem.name);
-                    if (!existing) { catalog.push(importedItem); } 
+                    if (!existing) { catalog.push(importedItem); }
                     else {
                         existing.price = importedItem.price;
                         existing.unit = importedItem.unit;
@@ -460,7 +491,7 @@
 
                 data.materials.forEach(importedMat => {
                     const existing = materials.find(m => m.name === importedMat.name);
-                    if (!existing) { materials.push(importedMat); } 
+                    if (!existing) { materials.push(importedMat); }
                     else {
                         existing.price = importedMat.price;
                         existing.unit = importedMat.unit;
@@ -470,7 +501,12 @@
 
                 saveToLocal();
                 showMain();
-                tg.showAlert(`Импорт завершен!\nДобавлено проектов: ${addedProjects}\nОбновлено: ${updatedProjects}`);
+                tg.showAlert(
+                    `Импорт завершен!\n` +
+                    `Добавлено проектов: ${addedProjects}\n` +
+                    `Обновлено: ${updatedProjects}\n` +
+                    `Пропущено (уже есть): ${skippedProjects}`
+                );
 
             } catch (err) {
                 tg.showAlert("Ошибка: текст поврежден. Убедитесь, что скопировали его полностью.");
@@ -496,7 +532,13 @@
         function saveProject() {
             const name = document.getElementById('proj-name').value;
             if (!name) return tg.showAlert("Введите название!");
-            projects.push({ name: name, address: document.getElementById('proj-address').value, client: document.getElementById('proj-client').value, rooms: [] });
+            projects.push({
+                id: generateId(),          // ← новое
+                name: name,
+                address: document.getElementById('proj-address').value,
+                client: document.getElementById('proj-client').value,
+                rooms: []
+            });
             saveToLocal();
             showMain();
         }
@@ -1361,11 +1403,26 @@
             document.getElementById('c-perim').innerText = perim.toFixed(2);
             document.getElementById('c-wall-area').innerText = finalWallArea.toFixed(2);
         }
+        
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        }
 
         function saveToLocal() {
             localStorage.setItem('smeta_projects_final', JSON.stringify(projects));
             localStorage.setItem('smeta_catalog_final', JSON.stringify(catalog));
             localStorage.setItem('smeta_materials_final', JSON.stringify(materials));
+        }
+        
+        function migrateProjects() {
+            let changed = false;
+            projects.forEach(p => {
+                if (!p.id) {
+                    p.id = generateId();
+                    changed = true;
+                }
+            });
+            if (changed) saveToLocal();
         }
 
         showMain();
